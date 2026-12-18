@@ -1,0 +1,18 @@
+{
+  "name": "NyA · Centro de operaciones",
+  "short_name": "NyA",
+  "description": "Plataforma web de automatización y apoyo contable por cliente.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#14243a",
+  "icons": [
+    {
+      "src": "./assets/nya-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
