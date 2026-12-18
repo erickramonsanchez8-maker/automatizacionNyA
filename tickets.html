@@ -25,6 +25,8 @@ td input{width:100%;min-width:80px;border:1px solid #d6deea;border-radius:7px;pa
 small.muted{color:var(--muted)}.privacy{padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:#f8fafc;color:#475569;font-size:12px}
 @media(max-width:650px){header{padding:22px 18px}.card{padding:16px}.metrics{grid-template-columns:1fr}.top{align-items:flex-start}}
 </style>
+ <link rel="manifest" href="./manifest.webmanifest">
+ <meta name="theme-color" content="#14243a">
 </head>
 <body>
 <header><div class="top"><small>Automatización NyA · Tickets físicos</small><a class="back" href="./index.html">← Panel principal</a></div><h1 id="pageTitle">Captura de tickets</h1><p id="pageSubtitle">Lectura asistida de tickets físicos y preparación de datos para captura.</p></header>
@@ -169,5 +171,8 @@ $('exportExcel').addEventListener('click',()=>exportFile('xlsx'));$('exportCsv')
 $('importJson').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.records;if(!Array.isArray(incoming))throw Error('El JSON no contiene registros.');const map=new Map(records.map(r=>[r.id,r]));incoming.forEach(r=>{if(r&&r.id)map.set(r.id,r)});records=[...map.values()];if(persist()){renderHistory();setStatus('Respaldo restaurado. '+incoming.length+' registro(s) recibidos.')}}catch(err){setStatus(err.message,true)}finally{e.target.value=''}});
 load();renderDrafts();renderHistory();
 })();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
 </body></html>
