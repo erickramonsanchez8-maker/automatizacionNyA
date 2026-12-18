@@ -20,3 +20,7 @@ El procesamiento se realiza en el navegador. Los archivos no se envían a un ser
 ## Formato de salida
 
 El libro generado conserva la estructura de referencia: fecha en `B1`, folios en la columna `B`, importes en la columna `C`, total de documentos y suma, y cálculo final de `Total / 1.16`. El importe neto real del reporte se muestra aparte en la página, ya que puede diferir cuando existen ventas exentas o tasas distintas.
+
+## Módulo David · Control de folios
+
+Abre `david-folios.html` desde el panel principal para capturar folios recibidos físicamente. Se registra fecha, número de folio, total con IVA y observaciones. El módulo calcula el subtotal como `total / 1.16` y el IVA como `total - subtotal`, redondeando a dos decimales. Mantiene un historial local en el navegador y permite exportar Excel y CSV. Los registros no se envían al servidor; exporta respaldos periódicos y conserva el archivo de Excel.
