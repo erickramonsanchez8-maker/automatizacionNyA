@@ -9,6 +9,8 @@ const APP_SHELL = [
   "./respaldo.html",
   "./manifest.webmanifest",
   "./assets/nya-icon.svg",
+  "./assets/nya-192.png",
+  "./assets/nya-512.png",
   "./vendor/xlsx.full.min.js"
 ];
 self.addEventListener("install", event => {
