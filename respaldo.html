@@ -10,7 +10,9 @@ main{max-width:1040px;margin:25px auto;padding:0 18px 55px}.card{background:whit
 table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}tr:last-child td{border-bottom:0}.tablewrap{border:1px solid var(--line);border-radius:11px;overflow:auto}
 .choice{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);padding:12px;border-radius:11px;margin:9px 0}.choice input{margin-top:3px}.choice strong{display:block}.choice small{color:var(--muted)}
 @media(max-width:600px){header{padding:22px 18px}.card{padding:16px}.metrics{grid-template-columns:1fr}}
-</style></head>
+</style> <link rel="manifest" href="./manifest.webmanifest">
+ <meta name="theme-color" content="#14243a">
+</head>
 <body>
 <header><div class="top"><small>Automatización NyA · Datos y privacidad</small><a class="back" href="./index.html">← Panel principal</a></div><h1>Respaldos y restauración</h1><p>Protege los registros guardados en este navegador y muévelos a otro equipo.</p></header>
 <main>
@@ -112,4 +114,7 @@ function restore(){
 $('backup').addEventListener('click',backup);$('refresh').addEventListener('click',scan);$('file').addEventListener('change',previewFile);$('restore').addEventListener('click',restore);
 scan();
 })();
-</script></body></html>
+</script><script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script>
+</body></html>
