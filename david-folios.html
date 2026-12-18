@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#14243a">
-<title>NyA · Control de folios de David</title>
+<title>NyA · Folios de David Quintero</title>
 <script src="./vendor/xlsx.full.min.js"></script>
 <style>
 :root{--navy:#14243a;--navy2:#1d3b5b;--blue:#2563eb;--blue-soft:#eff6ff;--teal:#0f766e;--ink:#172033;--muted:#64748b;--line:#e5eaf1;--bg:#f3f6fb;--white:#fff;--green:#087e5b;--red:#b42318;--amber:#92400e}
@@ -52,9 +52,9 @@ tr:last-child td{border-bottom:0}.empty{text-align:center;padding:28px;color:var
 </head>
 <body>
 <header>
- <div class="topline"><small>Automatización NyA · Módulo de cliente</small><a class="back" href="./index.html">← Volver al panel principal</a></div>
- <h1>Control de folios</h1>
- <p>David · Captura manual de folios físicos y cálculo del subtotal e IVA incluido al 16%.</p>
+ <div class="topline"><small>Automatización NyA · David Quintero</small><a class="back" href="./index.html">← Volver al panel principal</a></div>
+ <h1>Control de folios · David Quintero</h1>
+ <p>Captura manual u OCR de folios físicos, con cálculo del subtotal e IVA incluido al 16%.</p>
 </header>
 <main>
  <section class="metrics" aria-label="Resumen de folios">
@@ -62,6 +62,32 @@ tr:last-child td{border-bottom:0}.empty{text-align:center;padding:28px;color:var
   <div class="metric"><span>Total recibido</span><strong id="metricTotal">$0.00</strong><small>Importes con IVA incluido</small></div>
   <div class="metric"><span>Subtotal sin IVA</span><strong id="metricBase">$0.00</strong><small>Total dividido entre 1.16</small></div>
   <div class="metric"><span>IVA incluido</span><strong id="metricTax">$0.00</strong><small>Diferencia entre total y subtotal</small></div>
+ </section>
+
+ <section class="card" id="ocrCard">
+  <div class="section-title"><span class="tag">OCR</span><h2>Leer folio desde foto o PDF</h2></div>
+  <p class="hint">Carga una fotografía o PDF del documento físico. NyA intentará detectar fecha, número de folio y total para llenar el formulario; revisa todo antes de guardar.</p>
+  <div class="field">
+   <label for="ocrFile">Documento del folio</label>
+   <input id="ocrFile" type="file" accept="image/*,.pdf,application/pdf">
+  </div>
+  <div class="actions">
+   <button class="primary" id="runOcr" type="button">Leer documento con OCR</button>
+   <button class="secondary" id="applyOcr" type="button" disabled>Aplicar datos al formulario</button>
+   <button class="secondary" id="clearOcr" type="button" disabled>Limpiar lectura</button>
+   <span class="status" id="ocrStatus" role="status" aria-live="polite"></span>
+  </div>
+  <div class="calculation" id="ocrPreview" hidden>
+   <div class="calc"><span>FECHA DETECTADA</span><strong id="ocrDate">—</strong></div>
+   <div class="calc primary"><span>FOLIO DETECTADO</span><strong id="ocrFolio">—</strong></div>
+   <div class="calc tax"><span>TOTAL DETECTADO</span><strong id="ocrTotal">—</strong></div>
+  </div>
+  <details id="ocrTextDetails" style="margin-top:13px" hidden>
+   <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#475569">Ver texto reconocido por OCR</summary>
+   <textarea id="ocrRawText" readonly style="width:100%;min-height:130px;margin-top:9px;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,monospace"></textarea>
+  </details>
+  <div class="formula">La lectura es una sugerencia, no una confirmación. Comprueba fecha, folio y total contra el documento original. NyA no guarda el folio hasta que pulses <b>Guardar folio</b>.</div>
+  <p class="note">El procesamiento se realiza en este navegador. La primera lectura requiere conexión para cargar los motores de PDF y OCR; el archivo seleccionado no se envía al repositorio de NyA.</p>
  </section>
 
  <section class="card">
@@ -223,6 +249,131 @@ function exportWorkbook(){
  XLSX.writeFile(wb,'NyA_David_Folios_'+localDate()+'.xlsx');
  notify('Excel generado con '+sorted.length+' folio(s).');
 }
+
+var ocrCandidate=null;
+function setOcrStatus(message,isError){
+ $('ocrStatus').textContent=message;
+ $('ocrStatus').classList.toggle('error',!!isError);
+}
+function loadExternalScript(src,test){
+ if(test())return Promise.resolve();
+ return new Promise(function(resolve,reject){
+  var existing=[].slice.call(document.scripts).find(function(s){return s.src===src});
+  if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',function(){reject(new Error('No se pudo cargar '+src))},{once:true});return}
+  var s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=function(){reject(new Error('No se pudo cargar la biblioteca OCR. Revisa tu conexión.'))};document.head.appendChild(s);
+ });
+}
+async function getTesseract(){
+ await loadExternalScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',function(){return !!window.Tesseract});
+ if(!window.Tesseract)throw new Error('Tesseract OCR no se inicializó.');return window.Tesseract;
+}
+async function getPdfJs(){
+ await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',function(){return !!window.pdfjsLib});
+ if(!window.pdfjsLib)throw new Error('PDF.js no se inicializó.');
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ return window.pdfjsLib;
+}
+function cleanOcrText(text){
+ return String(text||'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').replace(/\r/g,'\n');
+}
+function parseOcrDate(text){
+ var match=text.match(/(?:fecha(?:\s+de\s+(?:emisi[oó]n|operaci[oó]n))?\s*[:#-]?\s*)?(\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b20\d{2}-\d{1,2}-\d{1,2}\b)/i);
+ if(match){
+  var raw=match[1],parts=raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+  if(parts){var year=Number(parts[3]);if(year<100)year+=2000;var month=Number(parts[2]),day=Number(parts[1]);if(month>=1&&month<=12&&day>=1&&day<=31&&year>=2000&&year<=2100)return year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0')}
+  var iso=raw.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})$/);if(iso)return iso[1]+'-'+String(iso[2]).padStart(2,'0')+'-'+String(iso[3]).padStart(2,'0');
+ }
+ var months={enero:'01',ene:'01',febrero:'02',feb:'02',marzo:'03',mar:'03',abril:'04',abr:'04',mayo:'05',may:'05',junio:'06',jun:'06',julio:'07',jul:'07',agosto:'08',ago:'08',septiembre:'09',setiembre:'09',sep:'09',octubre:'10',oct:'10',noviembre:'11',nov:'11',diciembre:'12',dic:'12'};
+ var named=text.match(/\b(\d{1,2})\s+(enero|ene|febrero|feb|marzo|mar|abril|abr|mayo|may|junio|jun|julio|jul|agosto|ago|septiembre|setiembre|sep|octubre|oct|noviembre|nov|diciembre|dic)\s+(20\d{2})\b/i);
+ if(named){var monthName=months[named[2].toLowerCase()];return named[3]+'-'+monthName+'-'+String(named[1]).padStart(2,'0')}
+ return '';
+}
+function parseOcrMoney(value){
+ var s=String(value||'').replace(/[^\d,.-]/g,'').trim();
+ if(!s)return null;
+ if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
+ else if(s.includes(','))s=/,\d{1,2}$/.test(s)?s.replace(',','.'):s.replace(/,/g,'');
+ var n=Number(s);return Number.isFinite(n)&&n>0?round2(n):null;
+}
+function parseOcrFolio(text){
+ var patterns=[
+  /(?:n[uú]mero\s+de\s+folio|no\.?\s*de\s+folio|folio(?!\s*(?:fiscal|sat))\s*(?:no\.?|n[uú]mero|#)?|ticket\s*(?:no\.?|n[uú]mero|#)?)\s*[:#-]?\s*([A-Z0-9][A-Z0-9/_-]{1,})/i,
+  /\b(?:folio|ticket)\s*[:#-]\s*([A-Z0-9][A-Z0-9/_-]{1,})/i
+ ];
+ for(var i=0;i<patterns.length;i++){var m=text.match(patterns[i]);if(m&&m[1]&&!/^(fiscal|sat)$/i.test(m[1]))return m[1].replace(/[.,;:]$/,'').trim()}
+ return '';
+}
+function parseOcrTotal(text){
+ var lines=text.split(/\n+/);
+ var patterns=[
+  /(?:total\s+(?:a\s+pagar|general|del\s+folio|del\s+ticket|de\s+la\s+operaci[oó]n)|importe\s+total|total)\s*[:=]?\s*(?:mxn\s*)?\$?\s*([0-9][0-9.,]*\d|[0-9])/i
+ ];
+ for(var i=0;i<lines.length;i++){
+  var line=lines[i];
+  if(/subtotal|iva|impuesto|descuento|saldo/i.test(line)&&!/total\s+(?:a\s+pagar|general)/i.test(line))continue;
+  for(var j=0;j<patterns.length;j++){var m=line.match(patterns[j]);if(m){var amount=parseOcrMoney(m[1]);if(amount!==null)return amount}}
+ }
+ return null;
+}
+function extractOcrFields(text){
+ var clean=cleanOcrText(text);
+ return {date:parseOcrDate(clean),folio:parseOcrFolio(clean),total:parseOcrTotal(clean),raw:clean};
+}
+async function runOcr(){
+ var file=$('ocrFile').files&&$('ocrFile').files[0];
+ if(!file){setOcrStatus('Selecciona una foto o PDF primero.',true);return}
+ var button=$('runOcr');button.disabled=true;$('applyOcr').disabled=true;
+ $('ocrPreview').hidden=true;$('ocrTextDetails').hidden=true;ocrCandidate=null;
+ try{
+  setOcrStatus('Cargando motor OCR…');
+  var TesseractLib=await getTesseract(),worker=await TesseractLib.createWorker('spa');
+  var text='';
+  try{
+   if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
+    var lib=await getPdfJs(),pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),disableWorker:true}).promise;
+    var maxPages=Math.min(pdf.numPages,5);
+    for(var pageNo=1;pageNo<=maxPages;pageNo++){
+     setOcrStatus('Leyendo PDF · página '+pageNo+' de '+maxPages+'…');
+     var page=await pdf.getPage(pageNo),viewport=page.getViewport({scale:2}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+     canvas.width=viewport.width;canvas.height=viewport.height;
+     await page.render({canvasContext:ctx,viewport:viewport}).promise;
+     var result=await worker.recognize(canvas);text+='\n'+result.data.text;
+    }
+   }else if(file.type.indexOf('image/')===0||/\.(png|jpe?g|webp|bmp|tiff?)$/i.test(file.name)){
+    setOcrStatus('Leyendo imagen…');var imageResult=await worker.recognize(file);text=imageResult.data.text;
+   }else{throw new Error('Formato no compatible. Usa una imagen o un PDF.')}
+  }finally{await worker.terminate()}
+  ocrCandidate=extractOcrFields(text);
+  $('ocrDate').textContent=ocrCandidate.date||'No detectada';
+  $('ocrFolio').textContent=ocrCandidate.folio||'No detectado';
+  $('ocrTotal').textContent=ocrCandidate.total===null?'No detectado':money(ocrCandidate.total);
+  $('ocrRawText').value=ocrCandidate.raw;
+  $('ocrPreview').hidden=false;$('ocrTextDetails').hidden=false;
+  var found=[ocrCandidate.date,ocrCandidate.folio,ocrCandidate.total!==null].filter(Boolean).length;
+  $('applyOcr').disabled=found===0;$('clearOcr').disabled=false;
+  setOcrStatus(found+' de 3 campos detectados. Revisa los valores antes de aplicarlos.');
+ }catch(error){setOcrStatus(error.message||'No se pudo leer el documento.',true)}
+ finally{button.disabled=false}
+}
+function applyOcr(){
+ if(!ocrCandidate)return;
+ var applied=[];
+ if(ocrCandidate.date){$('folioDate').value=ocrCandidate.date;applied.push('fecha')}
+ if(ocrCandidate.folio){$('folioNumber').value=ocrCandidate.folio;applied.push('folio')}
+ if(ocrCandidate.total!==null){$('folioTotal').value=ocrCandidate.total.toFixed(2);applied.push('total')}
+ updatePreview();$('folioNumber').focus();
+ notify('Datos OCR aplicados ('+applied.join(', ')+'). Verifica el documento y guarda manualmente.');
+ setOcrStatus('Datos copiados al formulario. Todavía no se ha guardado ningún registro.');
+}
+function clearOcr(){
+ ocrCandidate=null;$('ocrFile').value='';$('ocrPreview').hidden=true;$('ocrTextDetails').hidden=true;$('ocrRawText').value='';
+ $('applyOcr').disabled=true;$('clearOcr').disabled=true;setOcrStatus('Lectura limpiada.');
+}
+$('runOcr').addEventListener('click',runOcr);
+$('applyOcr').addEventListener('click',applyOcr);
+$('clearOcr').addEventListener('click',clearOcr);
+$('ocrFile').addEventListener('change',function(){ocrCandidate=null;$('applyOcr').disabled=true;$('ocrPreview').hidden=true;$('ocrTextDetails').hidden=true;setOcrStatus('Documento seleccionado. Pulsa Leer documento con OCR.')});
+
 function exportCsv(){
  var sorted=records.slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'')});
  var rows=[['Fecha','Folio','Total con IVA','Subtotal sin IVA','IVA incluido','Observaciones']];
