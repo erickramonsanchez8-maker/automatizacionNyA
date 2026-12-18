@@ -103,7 +103,7 @@ function renderSource(){
  $('sourcePreview').innerHTML='<table style="min-width:600px"><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+sample.map(row=>'<tr>'+headers.map((h,i)=>'<td>'+esc(row[i]??'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 }
 function excelDate(v){
- if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);
+ if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
  if(typeof v==='number'&&v>10000&&v<90000&&window.XLSX){const p=XLSX.SSF.parse_date_code(v);if(p)return p.y+'-'+String(p.m).padStart(2,'0')+'-'+String(p.d).padStart(2,'0')}
  const s=String(v??'').trim();if(!s)return '';
  let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m){let y=Number(m[3]);if(y<100)y+=2000;return y+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')}
