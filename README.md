@@ -1,26 +1,49 @@
-# Automatización NyA
+# NyA · Centro de operaciones
 
-Herramienta para convertir reportes de ventas de mostrador en el concentrado de folios solicitado.
+NyA es una **plataforma web** para organizar procesos contables por cliente. Se publica como sitio estático mediante GitHub Pages y puede instalarse desde un navegador compatible como aplicación web progresiva (PWA). No requiere Electron ni un instalador de Windows.
 
-## Publicar con GitHub Pages
+## Acceso
 
-En el repositorio, abre **Settings → Pages**. En **Build and deployment**, selecciona **Deploy from a branch**. En **Branch**, elige `main` y la carpeta `/(root)`, y pulsa **Save**. GitHub publicará `index.html` y la carpeta `vendor`.
+- Panel principal: https://erickramonsanchez8-maker.github.io/automatizacionNyA/
+- Repositorio del proyecto: https://github.com/erickramonsanchez8-maker/automatizacionNyA
 
-Dirección prevista: https://erickramonsanchez8-maker.github.io/automatizacionNyA/
+## Módulos por cliente
 
-## Uso
+| Cliente | Módulo | Función disponible |
+|---|---|---|
+| Díaz Camacho | \`tickets.html?client=diaz\` | Carga de tickets físicos, OCR asistido, revisión manual, historial y exportación para preparar captura en SAT. |
+| Tano Guerrero | \`tickets.html?client=tano\` | Mismo flujo de tickets, con historial separado y salida de apoyo para CONTPAQi Facturación. |
+| Transportes La Catedral | \`carta-porte.html\` | Organización de mensajes/documentos y preparación de ficha de Carta Porte para CONTPAQi. |
+| César Valtierra | \`complementos.html\` | Importación de Excel, asignación de columnas, validación de relaciones CFDI y cálculo de saldo insoluto cuando los datos lo permiten. |
+| David | \`david-folios.html\` | Captura manual de fecha/folio/total, subtotal = total ÷ 1.16, IVA incluido, historial y exportación. |
 
-1. Abre la página publicada.
-2. Selecciona el reporte original `.xls`, `.xlsx` o `.csv`, o arrástralo al área de carga.
-3. Revisa fecha, cantidad de documentos, total e importe neto.
-4. Pulsa **Descargar Excel formateado**.
+## Herramientas generales
 
-El procesamiento se realiza en el navegador. Los archivos no se envían a un servidor. El lector de Excel está incluido localmente en `vendor/xlsx.full.min.js`, por lo que no depende de un CDN.
+- \`index.html\`: centro de operaciones y procesador de reportes de ventas de mostrador a Excel.
+- \`respaldo.html\`: respaldo y restauración de los datos locales de los módulos NyA.
+- \`manifest.webmanifest\` y \`sw.js\`: instalación PWA y caché del shell principal para abrir la interfaz sin conexión después de la primera visita.
+- \`vendor/xlsx.full.min.js\`: lector y generador de Excel local.
 
-## Formato de salida
+## Datos, privacidad y respaldos
 
-El libro generado conserva la estructura de referencia: fecha en `B1`, folios en la columna `B`, importes en la columna `C`, total de documentos y suma, y cálculo final de `Total / 1.16`. El importe neto real del reporte se muestra aparte en la página, ya que puede diferir cuando existen ventas exentas o tasas distintas.
+Los módulos guardan sus registros en \`localStorage\` del navegador y del origen de GitHub Pages. Los archivos que el usuario selecciona se procesan en el navegador; no se cargan a un servidor de NyA. El almacenamiento local:
 
-## Módulo David · Control de folios
+- No se sincroniza automáticamente entre computadoras, usuarios ni navegadores.
+- Puede borrarse al limpiar los datos del navegador o cambiar de perfil.
+- No sustituye un respaldo; exporta periódicamente desde **Respaldar y restaurar** y conserva el JSON fuera del equipo.
 
-Abre `david-folios.html` desde el panel principal para capturar folios recibidos físicamente. Se registra fecha, número de folio, total con IVA y observaciones. El módulo calcula el subtotal como `total / 1.16` y el IVA como `total - subtotal`, redondeando a dos decimales. Mantiene un historial local en el navegador y permite exportar Excel y CSV. Los registros no se envían al servidor; exporta respaldos periódicos y conserva el archivo de Excel.
+La interfaz principal y el lector/generador de Excel se almacenan en la caché de la PWA. Las funciones OCR y lectura de PDF de los módulos de tickets/Carta Porte cargan bibliotecas desde CDN y requieren conexión para inicializarlas; el OCR no está garantizado sin internet.
+
+## Límites actuales de automatización
+
+NyA ya organiza datos, ayuda a leer documentos, calcula importes, valida campos y genera archivos de apoyo. **Todavía no inicia sesión ni registra/transmite operaciones automáticamente dentro del SAT o CONTPAQi.** La captura definitiva, validación fiscal, timbrado y envío siguen requiriendo revisión y acción en el sistema oficial.
+
+El OCR puede confundir caracteres o importes. Revisa cada resultado contra el documento original antes de utilizarlo. En complementos de pago confirma UUID, fecha, moneda, parcialidad, saldos e importes contra el CFDI y la información bancaria.
+
+## Publicación
+
+GitHub Actions publica los cambios de la rama \`main\` en GitHub Pages. El flujo está definido en \`.github/workflows/static.yml\`.
+
+## Seguridad del repositorio
+
+El código de este repositorio se publica en GitHub Pages. No agregues aquí XML, PDF, tickets, constancias fiscales, estados de cuenta ni documentos reales de clientes. Utiliza archivos sintéticos para las pruebas. Los documentos de ejemplo que ya estén almacenados en el repositorio deben revisarse antes de compartir públicamente el enlace.
