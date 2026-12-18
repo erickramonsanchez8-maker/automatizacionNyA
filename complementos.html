@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14243a">
+<title>NyA · Complementos de pago</title>
+<script src="./vendor/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#14243a;--blue:#2563eb;--ink:#172033;--muted:#64748b;--line:#e5eaf1;--bg:#f3f6fb;--green:#087e5b;--red:#b42318;--amber:#92400e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#101f35,#1c3d60);color:#fff;padding:25px max(20px,calc((100% - 1160px)/2)) 28px}header small{color:#a9c4e4;letter-spacing:.14em;text-transform:uppercase;font-size:11px;font-weight:800}h1{margin:7px 0;font-size:clamp(25px,4vw,35px);letter-spacing:-.04em}header p{margin:0;color:#c7d7e8}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.back{color:#dbeafe;text-decoration:none;font-size:13px;font-weight:700}
+main{max-width:1160px;margin:25px auto;padding:0 18px 55px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:0 8px 26px #132b4508;margin-bottom:16px}.heading{display:flex;gap:10px;align-items:center;margin:0 0 6px}.tag{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:#eaf2ff;color:#1d4ed8;font-weight:800;font-size:12px}.heading h2{font-size:17px;margin:0}.hint{font-size:13px;color:var(--muted);margin:0 0 15px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.metric{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}.metric span{display:block;font-size:11px;color:var(--muted)}.metric strong{display:block;font-size:20px;margin-top:3px;letter-spacing:-.03em;overflow-wrap:anywhere}
+.drop{border:1.5px dashed #b8c8da;border-radius:13px;background:#f8fbff;padding:20px;text-align:center}.drop input{display:block;margin:11px auto 0;max-width:100%}
+.actions,.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:13px}button{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-size:13px;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--blue);color:white}.secondary{background:#eaf0f7;color:#1e3652}.danger{background:#fff1f2;color:var(--red)}
+.status{font-size:12px;color:var(--green);min-height:18px}.status.error{color:var(--red)}
+.mapping{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;font-weight:750;color:#475569;margin:0 0 5px}.field select{width:100%;min-width:0;border:1px solid #cbd5e1;border-radius:9px;background:white;padding:10px;font:inherit;color:var(--ink)}
+.notice{padding:12px 14px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12px;margin-top:13px}.notice.warn{background:#fffbeb;border-color:#fde68a;color:#854d0e}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px}table{width:100%;min-width:1080px;border-collapse:collapse;font-size:12px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#f8fafc;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.05em}tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums}.good{color:var(--green);font-weight:800}.bad{color:var(--red);font-weight:800}.empty{text-align:center;padding:25px;color:var(--muted);white-space:normal}
+details summary{cursor:pointer;font-weight:750;color:#334155}.privacy{border:1px solid var(--line);border-radius:11px;background:#f8fafc;padding:12px 14px;color:#475569;font-size:12px}
+@media(max-width:850px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.mapping{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){header{padding:22px 18px}.card{padding:16px}.mapping{grid-template-columns:1fr}.metrics{gap:8px}}
+</style>
+</head>
+<body>
+<header><div class="top"><small>Automatización NyA · César Valtierra</small><a class="back" href="./index.html">← Panel principal</a></div><h1>Complementos de pago</h1><p>Importa Excel, relaciona CFDI y prepara la información para captura en el SAT.</p></header>
+<main>
+<section class="metrics">
+ <div class="metric"><span>Renglones importados</span><strong id="mCount">0</strong></div>
+ <div class="metric"><span>Importe pagado</span><strong id="mPaid">$0.00</strong></div>
+ <div class="metric"><span>Relaciones por revisar</span><strong id="mInvalid">0</strong></div>
+ <div class="metric"><span>Saldo insoluto calculado</span><strong id="mBalance">$0.00</strong></div>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">01</span><h2>Cargar Excel de complementos</h2></div>
+ <p class="hint">Selecciona el archivo original (.xlsx, .xls o .csv). NyA lee la primera hoja y detecta encabezados; tú confirmas qué columna corresponde a cada dato.</p>
+ <div class="drop"><strong>Arrastra o selecciona el Excel de César</strong><input id="file" type="file" accept=".xlsx,.xls,.xlsm,.csv"></div>
+ <div class="actions"><button class="primary" id="readFile" type="button">Leer archivo</button><span class="status" id="status" role="status" aria-live="polite"></span></div>
+ <div class="notice">El archivo se procesa localmente en el navegador. No se envía a un servidor. Si el libro contiene varias hojas, esta versión toma la primera hoja con datos; puedes guardar una copia con la hoja de trabajo correcta si fuera necesario.</div>
+</section>
+<section class="card" id="mappingCard" hidden>
+ <div class="heading"><span class="tag">02</span><h2>Relacionar columnas</h2></div>
+ <p class="hint">Confirma la correspondencia de cada campo. Los campos marcados como obligatorios son necesarios para preparar una relación de pago.</p>
+ <div class="mapping" id="mapping"></div>
+ <div class="actions"><button class="primary" id="applyMap" type="button">Aplicar columnas y validar</button></div>
+ <details style="margin-top:15px"><summary>Ver encabezados y primeras filas del Excel original</summary><div class="table-wrap" id="sourcePreview"></div></details>
+</section>
+<section class="card" id="resultCard" hidden>
+ <div class="heading"><span class="tag">03</span><h2>Relaciones preparadas</h2></div>
+ <p class="hint">Revisa los datos normalizados antes de exportarlos. Se conserva una fila por cada relación documento-pago del Excel de origen.</p>
+ <div class="toolbar"><button class="primary" id="exportXlsx" type="button">Exportar Excel para revisión</button><button class="secondary" id="exportCsv" type="button">Exportar CSV</button><button class="secondary" id="backupJson" type="button">Respaldar JSON</button><button class="secondary" id="clearData" type="button">Limpiar importación</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Fecha de pago</th><th>UUID relacionado</th><th>RFC receptor</th><th>Moneda DR</th><th>Parcialidad</th><th class="num">Saldo anterior</th><th class="num">Importe pagado</th><th class="num">Saldo insoluto</th><th>Validación</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+ <p class="hint" id="resultSummary" style="margin:10px 0 0"></p>
+ <div class="notice warn">Este archivo es un concentrado de apoyo; no es un CFDI timbrado ni realiza la captura automáticamente en el SAT. Confirma los datos fiscales y los saldos contra los comprobantes y el estado de cuenta antes de presentar o timbrar.</div>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">i</span><h2>Campos que se preparan</h2></div>
+ <div class="privacy">Fecha de pago, forma de pago, moneda, monto del pago, número de operación, UUID del CFDI relacionado, moneda del documento relacionado, equivalencia, número de parcialidad, saldo anterior, importe pagado y saldo insoluto. Cuando el saldo insoluto no venga en el Excel, NyA lo calcula únicamente si están disponibles saldo anterior e importe pagado.</div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),KEY='nya_cesar_complementos_v1';
+const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(n)||0);
+const round=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let workbook=null,rawRows=[],headers=[],headerRow=0,normalized=[],saved=[];
+const fields=[
+ {key:'fechaPago',label:'Fecha de pago',required:true,terms:['fechapago','fechapago','fecha pago','fecha']},
+ {key:'formaPago',label:'Forma de pago',terms:['formadepagop','formapago','forma pago']},
+ {key:'monedaPago',label:'Moneda del pago',terms:['monedap','monedapago','moneda pago']},
+ {key:'montoPago',label:'Monto del pago',terms:['monto','montop','montopago','total pago']},
+ {key:'operacion',label:'Número de operación',terms:['numoperacion','numerooperacion','operacion']},
+ {key:'uuid',label:'UUID del CFDI relacionado',required:true,terms:['uuid','uuidrelacionado','idocumentorelacionado','documentorelacionado','foliofiscal']},
+ {key:'monedaDR',label:'Moneda del documento (MonedaDR)',terms:['monedadr','monedadocumento']},
+ {key:'equivalencia',label:'Equivalencia DR',terms:['equivalenciadr','equivalencia']},
+ {key:'parcialidad',label:'Número de parcialidad',terms:['numparcialidad','parcialidad','numeroparcialidad']},
+ {key:'saldoAnterior',label:'Saldo anterior',terms:['impsaldoant','saldoanterior','saldoant']},
+ {key:'pagado',label:'Importe pagado (ImpPagado)',required:true,terms:['imppagado','importepagado','pagado','abono']},
+ {key:'insoluto',label:'Saldo insoluto (ImpSaldoInsoluto)',terms:['impsaldoinsoluto','saldoinsoluto','insoluto']},
+ {key:'rfc',label:'RFC del receptor',terms:['rfc','rfcreceptor','receptor']}
+];
+let mapping={};
+function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function setStatus(t,error=false){$('status').textContent=t;$('status').classList.toggle('error',error)}
+function guessHeader(rows){
+ let best=0,max=-1;for(let i=0;i<Math.min(rows.length,20);i++){let n=(rows[i]||[]).filter(x=>String(x??'').trim()!=='').length;if(n>max){max=n;best=i}}
+ return best;
+}
+function guessMapping(){
+ mapping={};fields.forEach(f=>{
+  const idx=headers.findIndex(h=>f.terms.includes(norm(h))||f.terms.some(t=>norm(h).includes(t)));
+  mapping[f.key]=idx>=0?String(idx):'';
+ });
+}
+function renderMapping(){
+ $('mapping').innerHTML=fields.map(f=>'<div class="field"><label>'+esc(f.label)+(f.required?' · Obligatorio':' · Opcional')+'</label><select data-map="'+f.key+'"><option value="">— No asignar —</option>'+headers.map((h,i)=>'<option value="'+i+'">'+esc(String.fromCharCode(65+i)+': '+h)+'</option>').join('')+'</select></div>').join('');
+ fields.forEach(f=>{const el=$('mapping').querySelector('[data-map="'+f.key+'"]');el.value=mapping[f.key]??''});
+}
+function renderSource(){
+ const sample=rawRows.slice(0,6);
+ $('sourcePreview').innerHTML='<table style="min-width:600px"><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+sample.slice(1).map(row=>'<tr>'+headers.map((h,i)=>'<td>'+esc(row[i]??'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function excelDate(v){
+ if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);
+ if(typeof v==='number'&&v>10000&&v<90000&&window.XLSX){const p=XLSX.SSF.parse_date_code(v);if(p)return p.y+'-'+String(p.m).padStart(2,'0')+'-'+String(p.d).padStart(2,'0')}
+ const s=String(v??'').trim();if(!s)return '';
+ let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m){let y=Number(m[3]);if(y<100)y+=2000;return y+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')}
+ m=s.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})/);return m?m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0'):s;
+}
+function number(v){
+ if(typeof v==='number')return Number.isFinite(v)?round(v):null;if(v==null||v==='')return null;
+ let s=String(v).trim().replace(/[$\s]/g,'');if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');else if(s.includes(','))s=/,\d{1,2}$/.test(s)?s.replace(',','.'):s.replace(/,/g,'');
+ const n=Number(s);return Number.isFinite(n)?round(n):null;
+}
+function col(row,key){const idx=mapping[key];return idx===''||idx==null?null:row[Number(idx)]}
+function applyMapping(){
+ mapping={};fields.forEach(f=>mapping[f.key]=$('mapping').querySelector('[data-map="'+f.key+'"]').value);
+ normalized=rawRows.slice(headerRow+1).filter(r=>r.some(v=>String(v??'').trim()!=='')).map((row,index)=>{
+  const saldoAnterior=number(col(row,'saldoAnterior')),pagado=number(col(row,'pagado')),sourceInsoluto=number(col(row,'insoluto'));
+  const insoluto=sourceInsoluto!==null?sourceInsoluto:(saldoAnterior!==null&&pagado!==null?round(saldoAnterior-pagado):null);
+  const uuid=String(col(row,'uuid')??'').trim().toUpperCase();
+  const date=excelDate(col(row,'fechaPago'));
+  const errors=[];if(!date)errors.push('Falta fecha');if(!uuid)errors.push('Falta UUID');if(pagado===null||pagado<=0)errors.push('ImpPagado inválido');if(saldoAnterior!==null&&pagado!==null&&pagado>saldoAnterior)errors.push('Pagado mayor al saldo anterior');if(insoluto!==null&&insoluto<0)errors.push('Saldo insoluto negativo');
+  const uuidValid=/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/.test(uuid);
+  if(uuid&&!uuidValid)errors.push('Revisar formato UUID');
+  return {id:'cesar-'+Date.now()+'-'+index,date,formaPago:String(col(row,'formaPago')??'').trim(),monedaPago:String(col(row,'monedaPago')??'').trim(),montoPago:number(col(row,'montoPago')),operacion:String(col(row,'operacion')??'').trim(),uuid,monedaDR:String(col(row,'monedaDR')??'').trim(),equivalencia:number(col(row,'equivalencia')),parcialidad:String(col(row,'parcialidad')??'').trim(),saldoAnterior,pagado,insoluto,rfc:String(col(row,'rfc')??'').trim().toUpperCase(),errors,sourceRow:headerRow+index+2});
+ });
+ renderResults();$('resultCard').hidden=false;
+}
+function renderResults(){
+ $('resultRows').innerHTML=normalized.length?normalized.map(r=>'<tr><td>'+esc(r.date||'—')+'</td><td>'+esc(r.uuid||'—')+'</td><td>'+esc(r.rfc||'—')+'</td><td>'+esc(r.monedaDR||'—')+'</td><td>'+esc(r.parcialidad||'—')+'</td><td class="num">'+(r.saldoAnterior===null?'—':money(r.saldoAnterior))+'</td><td class="num">'+(r.pagado===null?'—':money(r.pagado))+'</td><td class="num">'+(r.insoluto===null?'—':money(r.insoluto))+'</td><td class="'+(r.errors.length?'bad':'good')+'">'+(r.errors.length?esc(r.errors.join(' · ')):'Listo para revisar')+'</td></tr>').join(''):'<tr><td colspan="9" class="empty">No se generaron relaciones de pago.</td></tr>';
+ const total=normalized.reduce((s,r)=>s+(r.pagado||0),0),balance=normalized.reduce((s,r)=>s+(r.insoluto||0),0),bad=normalized.filter(r=>r.errors.length).length;
+ $('mCount').textContent=normalized.length;$('mPaid').textContent=money(total);$('mInvalid').textContent=bad;$('mBalance').textContent=money(balance);
+ $('resultSummary').textContent=normalized.length+' relación(es) · '+(normalized.length-bad)+' sin alertas · '+bad+' para corregir. Se conserva cada renglón del archivo de origen.';
+}
+async function readFile(){
+ const file=$('file').files[0];if(!file){setStatus('Selecciona un archivo primero.',true);return}
+ if(!window.XLSX){setStatus('El lector de Excel local no se cargó. Actualiza la página.',true);return}
+ const btn=$('readFile');btn.disabled=true;setStatus('Leyendo '+file.name+'…');
+ try{
+  const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+  let rows=null;for(const name of wb.SheetNames){const candidate=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:''});if(candidate.some(r=>r.some(v=>String(v??'').trim()!==''))){rows=candidate;break}}
+  if(!rows||!rows.length)throw Error('No se encontraron datos en el libro.');
+  rawRows=rows;headerRow=guessHeader(rows);headers=(rows[headerRow]||[]).map((h,i)=>String(h??'').trim()||('Columna '+(i+1)));
+  workbook=wb;guessMapping();renderMapping();renderSource();$('mappingCard').hidden=false;$('resultCard').hidden=true;setStatus('Archivo leído. Encabezados detectados en la fila '+(headerRow+1)+'. Confirma las columnas.');
+ }catch(e){setStatus(e.message||'Error al leer el Excel.',true)}finally{btn.disabled=false}
+}
+function exportXlsx(){
+ if(!normalized.length)return;if(!window.XLSX){setStatus('No está disponible el exportador Excel.',true);return}
+ const rows=normalized.map(r=>({'FechaPago':r.date,'FormaDePagoP':r.formaPago,'MonedaP':r.monedaPago,'MontoPago':r.montoPago,'NumOperacion':r.operacion,'UUID_DocumentoRelacionado':r.uuid,'MonedaDR':r.monedaDR,'EquivalenciaDR':r.equivalencia,'NumParcialidad':r.parcialidad,'ImpSaldoAnt':r.saldoAnterior,'ImpPagado':r.pagado,'ImpSaldoInsoluto':r.insoluto,'RFC_Receptor':r.rfc,'Alertas':r.errors.join('; '),'Fila_origen':r.sourceRow}));
+ const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:14},{wch:17},{wch:12},{wch:14},{wch:18},{wch:40},{wch:12},{wch:14},{wch:14},{wch:16},{wch:16},{wch:18},{wch:18},{wch:46},{wch:12}];
+ ['D','J','K','L'].forEach(col=>rows.forEach((r,i)=>{const c=ws[col+(i+2)];if(c)c.z='"$"#,##0.00'}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Relaciones CFDI');
+ const sum=[['Cliente','César Valtierra'],['Registros',normalized.length],['Renglones con alertas',normalized.filter(r=>r.errors.length).length],['Suma de ImpPagado',round(normalized.reduce((s,r)=>s+(r.pagado||0),0))],['Fecha de exportación',new Date().toISOString().slice(0,10)],[],['Nota','Archivo de apoyo para revisión y captura. No es un CFDI timbrado.']];
+ const sw=XLSX.utils.aoa_to_sheet(sum);sw['!cols']=[{wch:28},{wch:76}];if(sw.B4)sw.B4.z='"$"#,##0.00';XLSX.utils.book_append_sheet(wb,sw,'Resumen');
+ XLSX.writeFile(wb,'NyA_Cesar_Complementos_'+new Date().toISOString().slice(0,10)+'.xlsx');setStatus('Excel exportado. Corrige las alertas antes de la captura.');
+}
+function exportCsv(){
+ const rows=normalized.map(r=>[r.date,r.formaPago,r.monedaPago,r.montoPago,r.operacion,r.uuid,r.monedaDR,r.equivalencia,r.parcialidad,r.saldoAnterior,r.pagado,r.insoluto,r.rfc,r.errors.join('; ')]);
+ const head=['FechaPago','FormaDePagoP','MonedaP','MontoPago','NumOperacion','UUID_DocumentoRelacionado','MonedaDR','EquivalenciaDR','NumParcialidad','ImpSaldoAnt','ImpPagado','ImpSaldoInsoluto','RFC_Receptor','Alertas'];
+ const csv='\uFEFF'+[head,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('NyA_Cesar_Complementos.csv',csv,'text/csv;charset=utf-8');
+}
+function download(name,content,type){const u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function backup(){download('NyA_Cesar_Complementos.json',JSON.stringify({app:'NyA',client:'cesar',exportedAt:new Date().toISOString(),sourceFile:$('file').files[0]?.name||'',mapping,records:normalized},null,2),'application/json')}
+$('readFile').addEventListener('click',readFile);$('applyMap').addEventListener('click',applyMapping);
+$('exportXlsx').addEventListener('click',exportXlsx);$('exportCsv').addEventListener('click',exportCsv);$('backupJson').addEventListener('click',backup);
+$('clearData').addEventListener('click',()=>{if(!confirm('¿Limpiar la importación actual?'))return;normalized=[];rawRows=[];headers=[];mapping={};$('file').value='';$('mappingCard').hidden=true;$('resultCard').hidden=true;setStatus('Importación limpiada.')});
+loadSaved();
+function loadSaved(){try{saved=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(saved)&&saved.length){normalized=saved;renderResults();$('resultCard').hidden=false;setStatus('Se recuperó una importación guardada anteriormente.')}}catch(e){saved=[]}}
+window.addEventListener('beforeunload',()=>{if(normalized.length){try{localStorage.setItem(KEY,JSON.stringify(normalized))}catch(e){}}});
+})();
+</script>
+</body></html>
