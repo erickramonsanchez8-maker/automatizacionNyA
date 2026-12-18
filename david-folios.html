@@ -242,11 +242,11 @@ function exportWorkbook(){
  for(var i=2;i<=sorted.length+1;i++){
   ['C','D','E'].forEach(function(col){var cell=ws[col+i];if(cell)cell.z='"$"#,##0.00'});
  }
- var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Folios David');
- var summary=[['Resumen de folios · David'],['Fecha de exportación',localDate()],['Tasa aplicada',0.16],['Cantidad de folios',sorted.length],['Total con IVA',round2(sorted.reduce(function(s,r){return s+Number(r.total)},0))],['Subtotal sin IVA',round2(sorted.reduce(function(s,r){return s+Number(r.base)},0))],['IVA incluido',round2(sorted.reduce(function(s,r){return s+Number(r.tax)},0))],[],['Método','Subtotal = total / 1.16; IVA = total - subtotal']];
+ var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Folios David Quintero');
+ var summary=[['Resumen de folios · David Quintero'],['Fecha de exportación',localDate()],['Tasa aplicada',0.16],['Cantidad de folios',sorted.length],['Total con IVA',round2(sorted.reduce(function(s,r){return s+Number(r.total)},0))],['Subtotal sin IVA',round2(sorted.reduce(function(s,r){return s+Number(r.base)},0))],['IVA incluido',round2(sorted.reduce(function(s,r){return s+Number(r.tax)},0))],[],['Método','Subtotal = total / 1.16; IVA = total - subtotal']];
  var sw=XLSX.utils.aoa_to_sheet(summary);sw['!cols']=[{wch:26},{wch:46}];['B5','B6','B7'].forEach(function(ref){if(sw[ref])sw[ref].z='"$"#,##0.00'});if(sw.B3)sw.B3.z='0%';
  XLSX.utils.book_append_sheet(wb,sw,'Resumen');
- XLSX.writeFile(wb,'NyA_David_Folios_'+localDate()+'.xlsx');
+ XLSX.writeFile(wb,'NyA_David_Quintero_Folios_'+localDate()+'.xlsx');
  notify('Excel generado con '+sorted.length+' folio(s).');
 }
 
