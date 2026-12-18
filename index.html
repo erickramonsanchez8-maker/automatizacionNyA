@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NyA · Resumen de ventas</title>
+<title>NyA · Centro de operaciones</title>
 <script src="./vendor/xlsx.full.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';"></script>
 <style>
 :root{--navy:#14243a;--blue:#2563eb;--cyan:#dbeafe;--ink:#172033;--muted:#64748b;--line:#e5eaf1;--bg:#f4f7fb;--white:#fff;--green:#087e5b}
@@ -19,9 +19,30 @@ main{max-width:1040px;margin:28px auto;padding:0 20px 60px}.card{background:#fff
 </style>
 </head>
 <body>
-<header><small>Automatización NyA</small><h1>Resumen de ventas</h1><p>Convierte el reporte de mostrador en el concentrado de folios.</p></header>
-<main>\n<section class="card" style="border-left:4px solid #2563eb"><div class="step"><span class="num" style="background:#dbeafe;color:#1d4ed8">DV</span><div><h2>NyA · Control de folios de David</h2><p class="hint" style="margin:3px 0 0">Captura manual de folios físicos, cálculo de subtotal sin IVA e IVA incluido al 16%, historial y exportación.</p></div></div><a class="primary" style="display:inline-block;text-decoration:none" href="./david-folios.html">Abrir control de folios →</a></section>
-<section class="card" style="border-left:4px solid #0f766e"><div class="step"><span class="num" style="background:#ccfbf1;color:#0f766e">CP</span><div><h2>NyA · Carta Porte Inteligente</h2><p class="hint" style="margin:3px 0 0">Organiza solicitudes y prepara la ficha de captura para CONTPAQi Factura Electrónica.</p></div></div><a class="primary" style="display:inline-block;text-decoration:none" href="./carta-porte.html">Abrir Carta Porte Inteligente →</a></section>
+<header><small>Automatización NyA · Plataforma web</small><h1>Centro de operaciones</h1><p>Procesos contables organizados por cliente, con revisión y resguardo local de información.</p></header>
+<main>\n<section class="card" id="clientModules">
+ <div class="step"><span class="num">NY</span><div><h2>Centro de operaciones · Clientes</h2><p class="hint" style="margin:3px 0 0">Selecciona el proceso que necesitas trabajar. Cada módulo conserva su propio historial en este navegador.</p></div></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px">
+  <article style="border:1px solid #dbe3ee;border-radius:13px;padding:16px;background:#f8fbff">
+   <small style="color:#2563eb;font-weight:800;letter-spacing:.08em">DÍAZ CAMACHO · SAT</small><h3 style="margin:7px 0 4px;font-size:17px">Tickets físicos</h3><p class="hint">Carga imágenes/PDF, OCR asistido, revisión de folios e importes y exportación.</p><a class="primary" style="display:inline-block;text-decoration:none" href="./tickets.html?client=diaz">Abrir módulo →</a>
+  </article>
+  <article style="border:1px solid #dbe3ee;border-radius:13px;padding:16px;background:#f8fbff">
+   <small style="color:#2563eb;font-weight:800;letter-spacing:.08em">TANO GUERRERO · CONTPAQi</small><h3 style="margin:7px 0 4px;font-size:17px">Tickets físicos</h3><p class="hint">Lectura asistida y concentrado para preparar la captura en Facturación.</p><a class="primary" style="display:inline-block;text-decoration:none" href="./tickets.html?client=tano">Abrir módulo →</a>
+  </article>
+  <article style="border:1px solid #c7eee7;border-radius:13px;padding:16px;background:#f0fdfa">
+   <small style="color:#0f766e;font-weight:800;letter-spacing:.08em">TRANSPORTES LA CATEDRAL</small><h3 style="margin:7px 0 4px;font-size:17px">Carta Porte Inteligente</h3><p class="hint">Organiza mensajes y documentos; prepara la ficha para CONTPAQi.</p><a class="primary" style="display:inline-block;text-decoration:none;background:#0f766e" href="./carta-porte.html">Abrir módulo →</a>
+  </article>
+  <article style="border:1px solid #dbe3ee;border-radius:13px;padding:16px;background:#f8fbff">
+   <small style="color:#2563eb;font-weight:800;letter-spacing:.08em">CÉSAR VALTIERRA · SAT</small><h3 style="margin:7px 0 4px;font-size:17px">Complementos de pago</h3><p class="hint">Importa Excel, relaciona columnas, calcula saldos y detecta datos por revisar.</p><a class="primary" style="display:inline-block;text-decoration:none" href="./complementos.html">Abrir módulo →</a>
+  </article>
+  <article style="border:1px solid #dbe3ee;border-radius:13px;padding:16px;background:#f8fbff">
+   <small style="color:#2563eb;font-weight:800;letter-spacing:.08em">DAVID · FOLIOS</small><h3 style="margin:7px 0 4px;font-size:17px">Control de folios e IVA</h3><p class="hint">Captura manual, subtotal = total ÷ 1.16, IVA incluido e historial.</p><a class="primary" style="display:inline-block;text-decoration:none" href="./david-folios.html">Abrir módulo →</a>
+  </article>
+ </div>
+ <div class="actions" style="margin-top:15px"><a class="secondary" style="display:inline-block;text-decoration:none" href="./respaldo.html">Respaldar y restaurar datos →</a><span class="foot" style="margin:0">Los registros se guardan localmente; no hay sincronización automática entre equipos.</span></div>
+</section>
+<section class="card">
+ <div class="step"><span class="num">01</span><h2>Herramienta general · Reportes de ventas</h2></div>
 <section class="card">
  <div class="step"><span class="num">1</span><h2>Selecciona el reporte original</h2></div>
  <p class="hint">Selecciona varios archivos .xls, .xlsx o .csv. NyA procesará cada reporte por separado y generará un Excel individual. El procesamiento se realiza en este dispositivo; tus archivos no se cargan a un servidor.</p>
