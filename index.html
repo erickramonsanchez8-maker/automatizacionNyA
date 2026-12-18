@@ -17,10 +17,13 @@ main{max-width:1040px;margin:28px auto;padding:0 20px 60px}.card{background:#fff
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){header{padding:24px 20px}.card{padding:18px}.stats{grid-template-columns:1fr}.status{width:100%;margin:4px 0 0}}
 </style>
+ <link rel="manifest" href="./manifest.webmanifest">
+ <meta name="theme-color" content="#14243a">
 </head>
 <body>
 <header><small>Automatización NyA · Plataforma web</small><h1>Centro de operaciones</h1><p>Procesos contables organizados por cliente, con revisión y resguardo local de información.</p></header>
-<main>\n<section class="card" id="clientModules">
+<main>
+<section class="card" id="clientModules">
  <div class="step"><span class="num">NY</span><div><h2>Centro de operaciones · Clientes</h2><p class="hint" style="margin:3px 0 0">Selecciona el proceso que necesitas trabajar. Cada módulo conserva su propio historial en este navegador.</p></div></div>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px">
   <article style="border:1px solid #dbe3ee;border-radius:13px;padding:16px;background:#f8fbff">
@@ -211,4 +214,7 @@ $('batchrows').addEventListener('click',e=>{
  const button=e.target.closest('[data-download]');
  if(button)downloadResult(Number(button.getAttribute('data-download')));
 });</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script>
 </body></html>
