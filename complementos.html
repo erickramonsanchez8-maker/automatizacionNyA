@@ -19,6 +19,8 @@ main{max-width:1160px;margin:25px auto;padding:0 18px 55px}.card{background:whit
 details summary{cursor:pointer;font-weight:750;color:#334155}.privacy{border:1px solid var(--line);border-radius:11px;background:#f8fafc;padding:12px 14px;color:#475569;font-size:12px}
 @media(max-width:850px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.mapping{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){header{padding:22px 18px}.card{padding:16px}.mapping{grid-template-columns:1fr}.metrics{gap:8px}}
 </style>
+ <link rel="manifest" href="./manifest.webmanifest">
+ <meta name="theme-color" content="#14243a">
 </head>
 <body>
 <header><div class="top"><small>Automatización NyA · César Valtierra</small><a class="back" href="./index.html">← Panel principal</a></div><h1>Complementos de pago</h1><p>Importa Excel, relaciona CFDI y prepara la información para captura en el SAT.</p></header>
@@ -170,5 +172,8 @@ loadSaved();
 function loadSaved(){try{saved=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(saved)&&saved.length){normalized=saved;renderResults();$('resultCard').hidden=false;setStatus('Se recuperó una importación guardada anteriormente.')}}catch(e){saved=[]}}
 
 })();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
 </body></html>
