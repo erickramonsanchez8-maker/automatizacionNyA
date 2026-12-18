@@ -1,4 +1,4 @@
-const CACHE_NAME = "nya-shell-v3";
+const CACHE_NAME = "nya-shell-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
