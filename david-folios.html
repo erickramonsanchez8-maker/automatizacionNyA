@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14243a">
+<title>NyA · Control de folios de David</title>
+<script src="./vendor/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#14243a;--navy2:#1d3b5b;--blue:#2563eb;--blue-soft:#eff6ff;--teal:#0f766e;--ink:#172033;--muted:#64748b;--line:#e5eaf1;--bg:#f3f6fb;--white:#fff;--green:#087e5b;--red:#b42318;--amber:#92400e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#101f35,#1c3d60);color:#fff;padding:27px max(20px,calc((100% - 1120px)/2)) 30px}
+header small{color:#a9c4e4;letter-spacing:.14em;text-transform:uppercase;font-weight:800;font-size:11px}
+header h1{margin:8px 0 4px;font-size:clamp(26px,4vw,36px);letter-spacing:-.04em}
+header p{margin:0;color:#c7d7e8;max-width:720px}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.back{color:#d8e8f8;text-decoration:none;font-size:13px;font-weight:700}.back:hover{text-decoration:underline}
+main{max-width:1120px;margin:26px auto;padding:0 18px 56px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 8px 26px #132b4508;margin-bottom:16px}
+.section-title{display:flex;gap:11px;align-items:center;margin:0 0 7px}.section-title .tag{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#eaf2ff;color:#1d4ed8;font-weight:800;font-size:12px}.section-title h2{font-size:17px;margin:0;letter-spacing:-.02em}
+.hint{color:var(--muted);font-size:13px;margin:0 0 17px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.metric{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 16px;min-width:0}.metric span{display:block;color:var(--muted);font-size:12px;font-weight:650}.metric strong{display:block;margin-top:5px;font-size:clamp(19px,2.5vw,25px);letter-spacing:-.04em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric small{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.field label{display:block;font-size:12px;font-weight:750;color:#475569;margin:0 0 6px}
+.field input,.field textarea{width:100%;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:11px 12px;font:inherit;color:var(--ink);background:#fff}
+.field input:focus,.field textarea:focus{outline:3px solid #dbeafe;border-color:#60a5fa}
+.field textarea{min-height:42px;resize:vertical}
+.calculation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.calc{padding:13px 14px;border-radius:12px;background:#f8fafc;border:1px solid var(--line)}
+.calc span{display:block;color:var(--muted);font-size:11px;font-weight:700}.calc strong{display:block;margin-top:4px;font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.calc.primary{background:#eff6ff;border-color:#bfdbfe}.calc.tax{background:#f0fdfa;border-color:#99f6e4}
+.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:15px}
+button{border:0;border-radius:10px;padding:10px 15px;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--blue);color:#fff}.secondary{background:#eaf0f7;color:#1e3652}.danger{background:#fff1f2;color:#b42318}.status{font-size:12px;color:var(--green);min-height:18px}.status.error{color:var(--red)}.formula{background:#f0fdfa;border:1px solid #99f6e4;color:#115e59;border-radius:12px;padding:12px 14px;font-size:13px;margin-top:15px}.formula b{font-variant-numeric:tabular-nums}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:15px 0}
+.search{width:min(100%,330px);border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font:inherit}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:790px;font-size:12px}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#f8fafc;color:#64748b;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}.empty{text-align:center;padding:28px;color:var(--muted);white-space:normal}
+.row-actions{display:flex;gap:6px}.mini{padding:6px 9px;font-size:11px;border-radius:8px}
+.note{font-size:12px;color:var(--muted);margin:12px 0 0}.privacy{display:flex;gap:9px;align-items:flex-start;color:#475569;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:12px;margin-top:14px}
+.privacy strong{color:#1e3a5f}.hidden{display:none!important}
+@media(max-width:780px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){header{padding:23px 18px}.card{padding:17px}.metrics{gap:8px}.metric{padding:12px}.grid,.calculation{grid-template-columns:1fr}.toolbar{align-items:stretch}.search{width:100%}}
+</style>
+</head>
+<body>
+<header>
+ <div class="topline"><small>Automatización NyA · Módulo de cliente</small><a class="back" href="./index.html">← Volver al panel principal</a></div>
+ <h1>Control de folios</h1>
+ <p>David · Captura manual de folios físicos y cálculo del subtotal e IVA incluido al 16%.</p>
+</header>
+<main>
+ <section class="metrics" aria-label="Resumen de folios">
+  <div class="metric"><span>Folios registrados</span><strong id="metricCount">0</strong><small>Registros guardados en este navegador</small></div>
+  <div class="metric"><span>Total recibido</span><strong id="metricTotal">$0.00</strong><small>Importes con IVA incluido</small></div>
+  <div class="metric"><span>Subtotal sin IVA</span><strong id="metricBase">$0.00</strong><small>Total dividido entre 1.16</small></div>
+  <div class="metric"><span>IVA incluido</span><strong id="metricTax">$0.00</strong><small>Diferencia entre total y subtotal</small></div>
+ </section>
+
+ <section class="card">
+  <div class="section-title"><span class="tag">01</span><h2>Registrar folio físico</h2></div>
+  <p class="hint">Captura los datos del documento recibido. El cálculo se actualiza al escribir el total.</p>
+  <form id="folioForm" novalidate>
+   <input type="hidden" id="recordId">
+   <div class="grid">
+    <div class="field"><label for="folioDate">Fecha del folio</label><input id="folioDate" type="date" required></div>
+    <div class="field"><label for="folioNumber">Número de folio</label><input id="folioNumber" type="text" maxlength="80" placeholder="Ej. F-000123" autocomplete="off" required></div>
+    <div class="field"><label for="folioTotal">Total del folio (IVA incluido)</label><input id="folioTotal" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></div>
+   </div>
+   <div class="field" style="margin-top:13px"><label for="folioNotes">Observaciones (opcional)</label><textarea id="folioNotes" maxlength="500" placeholder="Referencia breve del documento, si hace falta..."></textarea></div>
+   <div class="calculation" aria-live="polite">
+    <div class="calc"><span>TOTAL CAPTURADO</span><strong id="previewTotal">$0.00</strong></div>
+    <div class="calc primary"><span>SUBTOTAL SIN IVA · TOTAL ÷ 1.16</span><strong id="previewBase">$0.00</strong></div>
+    <div class="calc tax"><span>IVA INCLUIDO · 16%</span><strong id="previewTax">$0.00</strong></div>
+   </div>
+   <div class="formula">Cálculo aplicado: <b>subtotal = total ÷ 1.16</b> · <b>IVA = total − subtotal</b>. Los importes se redondean a dos decimales.</div>
+   <div class="actions">
+    <button class="primary" id="saveButton" type="submit">Guardar folio</button>
+    <button class="secondary hidden" id="cancelEdit" type="button">Cancelar edición</button>
+    <span class="status" id="formStatus" role="status" aria-live="polite"></span>
+   </div>
+  </form>
+ </section>
+
+ <section class="card">
+  <div class="section-title"><span class="tag">02</span><h2>Historial de folios</h2></div>
+  <p class="hint">Consulta, corrige o elimina registros. El historial se conserva en este navegador y en este dispositivo.</p>
+  <div class="toolbar">
+   <input class="search" id="searchInput" type="search" placeholder="Buscar por folio, fecha u observación..." aria-label="Buscar registros">
+   <div class="actions" style="margin:0"><button class="secondary" id="exportButton" type="button">Exportar Excel</button><button class="secondary" id="exportCsv" type="button">Exportar CSV</button></div>
+  </div>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Fecha</th><th>Folio</th><th class="num">Total con IVA</th><th class="num">Subtotal</th><th class="num">IVA</th><th>Observaciones</th><th>Acciones</th></tr></thead>
+    <tbody id="folioRows"><tr><td class="empty" colspan="7">Todavía no hay folios registrados.</td></tr></tbody>
+   </table>
+  </div>
+  <p class="note" id="tableSummary">0 registros.</p>
+ </section>
+
+ <section class="card">
+  <div class="section-title"><span class="tag">i</span><h2>Respaldo y privacidad</h2></div>
+  <div class="privacy"><span aria-hidden="true">🔒</span><div><strong>Procesamiento local.</strong> Los registros se guardan en el almacenamiento de este navegador. No se transmiten a NyA ni a GitHub. Exporta el Excel periódicamente como respaldo; borrar los datos del navegador o cambiar de dispositivo puede hacer que el historial no esté disponible.</div></div>
+ </section>
+</main>
+<script>
+(function(){
+'use strict';
+var STORAGE_KEY='nya_david_folios_v1';
+var $=function(id){return document.getElementById(id)};
+var records=[];
+var money=function(value){return new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(value)||0)};
+var round2=function(value){return Math.round((Number(value)+Number.EPSILON)*100)/100};
+var localDate=function(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+var calculate=function(total){var base=round2(Number(total)/1.16);return {base:base,tax:round2(Number(total)-base)}};
+var escapeHtml=function(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var notify=function(message,isError){$('formStatus').textContent=message;$('formStatus').classList.toggle('error',!!isError)};
+function load(){
+ try{
+  var raw=localStorage.getItem(STORAGE_KEY);
+  var parsed=raw?JSON.parse(raw):[];
+  records=Array.isArray(parsed)?parsed.filter(function(x){return x&&typeof x.id==='string'&&typeof x.folio==='string'&&Number.isFinite(Number(x.total))}):[];
+ }catch(error){records=[];notify('No se pudo leer el historial local. Revisa el almacenamiento del navegador.',true)}
+}
+function persist(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records));return true}
+ catch(error){notify('No se pudo guardar. El almacenamiento del navegador puede estar lleno o bloqueado.',true);return false}
+}
+function updatePreview(){
+ var raw=$('folioTotal').value;
+ var total=raw===''?0:Number(raw);
+ var valid=Number.isFinite(total)&&total>0;
+ var result=valid?calculate(total):{base:0,tax:0};
+ $('previewTotal').textContent=money(valid?round2(total):0);
+ $('previewBase').textContent=money(result.base);
+ $('previewTax').textContent=money(result.tax);
+}
+function updateMetrics(){
+ var totals=records.reduce(function(a,r){a.total+=Number(r.total)||0;a.base+=Number(r.base)||0;a.tax+=Number(r.tax)||0;return a},{total:0,base:0,tax:0});
+ $('metricCount').textContent=String(records.length);
+ $('metricTotal').textContent=money(round2(totals.total));
+ $('metricBase').textContent=money(round2(totals.base));
+ $('metricTax').textContent=money(round2(totals.tax));
+}
+function dateLabel(value){
+ if(!value)return '—';
+ var parts=value.split('-');
+ return parts.length===3?parts[2]+'/'+parts[1]+'/'+parts[0]:value;
+}
+function render(){
+ var query=$('searchInput').value.trim().toLocaleLowerCase('es-MX');
+ var filtered=records.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||'')}).filter(function(r){
+  return !query||[r.date,r.folio,r.notes].join(' ').toLocaleLowerCase('es-MX').includes(query);
+ });
+ if(!filtered.length){
+  $('folioRows').innerHTML='<tr><td class="empty" colspan="7">'+(records.length?'No hay resultados para esa búsqueda.':'Todavía no hay folios registrados.')+'</td></tr>';
+ }else{
+  $('folioRows').innerHTML=filtered.map(function(r){
+   return '<tr><td>'+escapeHtml(dateLabel(r.date))+'</td><td><strong>'+escapeHtml(r.folio)+'</strong></td><td class="num">'+money(r.total)+'</td><td class="num">'+money(r.base)+'</td><td class="num">'+money(r.tax)+'</td><td>'+escapeHtml(r.notes||'—')+'</td><td><div class="row-actions"><button class="secondary mini" type="button" data-action="edit" data-id="'+escapeHtml(r.id)+'">Editar</button><button class="danger mini" type="button" data-action="delete" data-id="'+escapeHtml(r.id)+'">Eliminar</button></div></td></tr>';
+  }).join('');
+ }
+ $('tableSummary').textContent=filtered.length+' de '+records.length+' registro(s) · Los totales superiores consideran todo el historial.';
+ $('exportButton').disabled=records.length===0;
+ $('exportCsv').disabled=records.length===0;
+ updateMetrics();
+}
+function resetForm(){
+ $('folioForm').reset();$('recordId').value='';$('folioDate').value=localDate();
+ $('saveButton').textContent='Guardar folio';$('cancelEdit').classList.add('hidden');notify('');updatePreview();
+}
+function saveRecord(event){
+ event.preventDefault();
+ var id=$('recordId').value;
+ var date=$('folioDate').value;
+ var folio=$('folioNumber').value.trim();
+ var total=Number($('folioTotal').value);
+ var notes=$('folioNotes').value.trim();
+ if(!date||!folio||!Number.isFinite(total)||total<=0){notify('Completa fecha, folio y un total mayor que cero.',true);return}
+ var normalized=folio.toLocaleUpperCase('es-MX');
+ var duplicate=records.find(function(r){return r.folio.toLocaleUpperCase('es-MX')===normalized&&r.id!==id});
+ if(duplicate){notify('Ese número de folio ya está registrado. Revisa el historial antes de duplicarlo.',true);return}
+ var calc=calculate(total);
+ var previous=id?records.find(function(r){return r.id===id}):null;
+ var record={id:id||('david-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),date:date,folio:folio,total:round2(total),base:calc.base,tax:calc.tax,notes:notes,createdAt:previous?previous.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+ if(id){records=records.map(function(r){return r.id===id?record:r})}else{records.push(record)}
+ if(!persist())return;
+ render();resetForm();notify(id?'Folio actualizado correctamente.':'Folio guardado correctamente.');
+}
+function editRecord(id){
+ var r=records.find(function(x){return x.id===id});if(!r)return;
+ $('recordId').value=r.id;$('folioDate').value=r.date;$('folioNumber').value=r.folio;$('folioTotal').value=Number(r.total).toFixed(2);$('folioNotes').value=r.notes||'';
+ $('saveButton').textContent='Guardar cambios';$('cancelEdit').classList.remove('hidden');updatePreview();notify('Editando folio '+r.folio+'.');
+ $('folioDate').focus();window.scrollTo({top:0,behavior:'smooth'});
+}
+function deleteRecord(id){
+ var r=records.find(function(x){return x.id===id});if(!r)return;
+ if(!window.confirm('¿Eliminar el folio '+r.folio+'? Esta acción no se puede deshacer.'))return;
+ records=records.filter(function(x){return x.id!==id});
+ if(!persist())return;
+ if($('recordId').value===id)resetForm();
+ render();notify('Folio eliminado.');
+}
+function exportWorkbook(){
+ if(!window.XLSX){notify('No se pudo cargar el exportador de Excel local. Actualiza la página y vuelve a intentar.',true);return}
+ var sorted=records.slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||(a.folio||'').localeCompare(b.folio||'')});
+ var aoa=[['Fecha','Folio','Total con IVA','Subtotal sin IVA','IVA incluido','Observaciones']];
+ sorted.forEach(function(r){aoa.push([r.date,r.folio,Number(r.total),Number(r.base),Number(r.tax),r.notes||''])});
+ var ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:14},{wch:22},{wch:18},{wch:20},{wch:18},{wch:38}];
+ for(var i=2;i<=sorted.length+1;i++){
+  ['C','D','E'].forEach(function(col){var cell=ws[col+i];if(cell)cell.z='"$"#,##0.00'});
+ }
+ var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Folios David');
+ var summary=[['Resumen de folios · David'],['Fecha de exportación',localDate()],['Tasa aplicada',0.16],['Cantidad de folios',sorted.length],['Total con IVA',round2(sorted.reduce(function(s,r){return s+Number(r.total)},0))],['Subtotal sin IVA',round2(sorted.reduce(function(s,r){return s+Number(r.base)},0))],['IVA incluido',round2(sorted.reduce(function(s,r){return s+Number(r.tax)},0))],[],['Método','Subtotal = total / 1.16; IVA = total - subtotal']];
+ var sw=XLSX.utils.aoa_to_sheet(summary);sw['!cols']=[{wch:26},{wch:46}];['B5','B6','B7'].forEach(function(ref){if(sw[ref])sw[ref].z='"$"#,##0.00'});if(sw.B3)sw.B3.z='0%';
+ XLSX.utils.book_append_sheet(wb,sw,'Resumen');
+ XLSX.writeFile(wb,'NyA_David_Folios_'+localDate()+'.xlsx');
+ notify('Excel generado con '+sorted.length+' folio(s).');
+}
+function exportCsv(){
+ var sorted=records.slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'')});
+ var rows=[['Fecha','Folio','Total con IVA','Subtotal sin IVA','IVA incluido','Observaciones']];
+ sorted.forEach(function(r){rows.push([r.date,r.folio,r.total.toFixed(2),r.base.toFixed(2),r.tax.toFixed(2),r.notes||''])});
+ var csv='\uFEFF'+rows.map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+ var url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ var a=document.createElement('a');a.href=url;a.download='NyA_David_Folios_'+localDate()+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ notify('CSV generado con '+sorted.length+' folio(s).');
+}
+$('folioForm').addEventListener('submit',saveRecord);
+$('folioTotal').addEventListener('input',updatePreview);
+$('cancelEdit').addEventListener('click',function(){resetForm()});
+$('searchInput').addEventListener('input',render);
+$('exportButton').addEventListener('click',exportWorkbook);
+$('exportCsv').addEventListener('click',exportCsv);
+$('folioRows').addEventListener('click',function(event){
+ var button=event.target.closest('button[data-action]');if(!button)return;
+ var id=button.getAttribute('data-id');
+ if(button.getAttribute('data-action')==='edit')editRecord(id);
+ if(button.getAttribute('data-action')==='delete')deleteRecord(id);
+});
+load();resetForm();render();
+})();
+</script>
+</body>
+</html>
