@@ -47,6 +47,8 @@ tr:last-child td{border-bottom:0}.empty{text-align:center;padding:28px;color:var
 @media(max-width:780px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){header{padding:23px 18px}.card{padding:17px}.metrics{gap:8px}.metric{padding:12px}.grid,.calculation{grid-template-columns:1fr}.toolbar{align-items:stretch}.search{width:100%}}
 </style>
+ <link rel="manifest" href="./manifest.webmanifest">
+ <meta name="theme-color" content="#14243a">
 </head>
 <body>
 <header>
@@ -244,6 +246,9 @@ $('folioRows').addEventListener('click',function(event){
 });
 load();resetForm();render();
 })();
+</script>
+<script>
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
 </body>
 </html>
