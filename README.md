@@ -17,6 +17,8 @@ NyA es una **plataforma web** para organizar procesos contables por cliente. Se 
 | César Valtierra | \`complementos.html\` | Importación de Excel, asignación de columnas, validación de relaciones CFDI y cálculo de saldo insoluto cuando los datos lo permiten. |
 | David | \`david-folios.html\` | Captura manual de fecha/folio/total, subtotal = total ÷ 1.16, IVA incluido, historial y exportación. |
 
+El OCR de David Quintero usa Tesseract.js y PDF.js cargados desde CDN en la primera lectura; requiere conexión para inicializar esos motores. La lectura se ejecuta en el navegador y los valores deben verificarse contra el folio físico antes de guardarse.
+
 ## Herramientas generales
 
 - \`index.html\`: centro de operaciones y procesador de reportes de ventas de mostrador a Excel.
