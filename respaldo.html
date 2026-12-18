@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14243a"><title>NyA · Respaldo y datos</title>
+<style>
+:root{--navy:#14243a;--blue:#2563eb;--ink:#172033;--muted:#64748b;--line:#e5eaf1;--bg:#f3f6fb;--red:#b42318;--green:#087e5b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}header{background:linear-gradient(120deg,#101f35,#1c3d60);color:white;padding:25px max(20px,calc((100% - 1040px)/2)) 28px}header small{color:#a9c4e4;letter-spacing:.14em;text-transform:uppercase;font-size:11px;font-weight:800}h1{margin:7px 0;font-size:clamp(25px,4vw,35px)}header p{margin:0;color:#c7d7e8}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.back{color:#dbeafe;text-decoration:none;font-size:13px;font-weight:700}
+main{max-width:1040px;margin:25px auto;padding:0 18px 55px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:0 8px 26px #132b4508;margin-bottom:16px}.heading{display:flex;gap:10px;align-items:center;margin:0 0 6px}.tag{width:29px;height:29px;border-radius:9px;background:#eaf2ff;color:#1d4ed8;display:grid;place-items:center;font-weight:800}.heading h2{font-size:17px;margin:0}.hint{font-size:13px;color:var(--muted);margin:0 0 15px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:13px}.metric span{font-size:11px;color:var(--muted);display:block}.metric strong{font-size:21px;display:block;margin-top:3px}
+.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:13px}button{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-weight:750;font-size:13px;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--blue);color:white}.secondary{background:#eaf0f7;color:#1e3652}.danger{background:#fff1f2;color:var(--red)}.status{font-size:12px;color:var(--green);min-height:18px}.status.error{color:var(--red)}
+.notice{padding:12px 14px;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:11px;font-size:12px}.warning{background:#fffbeb;border-color:#fde68a;color:#854d0e}
+table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}tr:last-child td{border-bottom:0}.tablewrap{border:1px solid var(--line);border-radius:11px;overflow:auto}
+.choice{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);padding:12px;border-radius:11px;margin:9px 0}.choice input{margin-top:3px}.choice strong{display:block}.choice small{color:var(--muted)}
+@media(max-width:600px){header{padding:22px 18px}.card{padding:16px}.metrics{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div class="top"><small>Automatización NyA · Datos y privacidad</small><a class="back" href="./index.html">← Panel principal</a></div><h1>Respaldos y restauración</h1><p>Protege los registros guardados en este navegador y muévelos a otro equipo.</p></header>
+<main>
+<section class="metrics"><div class="metric"><span>Claves NyA detectadas</span><strong id="keyCount">0</strong></div><div class="metric"><span>Datos almacenados</span><strong id="dataSize">0 KB</strong></div><div class="metric"><span>Última revisión</span><strong id="checkedAt">—</strong></div></section>
+<section class="card">
+ <div class="heading"><span class="tag">01</span><h2>Crear respaldo completo</h2></div>
+ <p class="hint">Reúne los datos de todos los módulos NyA guardados en este navegador: folios de David, tickets de Díaz Camacho y Tano Guerrero, complementos de César y directorio fiscal de Carta Porte.</p>
+ <div class="notice">El respaldo contiene datos locales del navegador, no los archivos originales de tickets, PDF o Excel. Guarda el archivo JSON en una ubicación privada y segura.</div>
+ <div class="actions"><button class="primary" id="backup">Descargar respaldo completo (.json)</button><button class="secondary" id="refresh">Actualizar estado</button><span class="status" id="status"></span></div>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">02</span><h2>Restaurar respaldo</h2></div>
+ <p class="hint">Selecciona un respaldo JSON creado por NyA. Antes de modificar los datos, el sistema mostrará qué contiene.</p>
+ <input id="file" type="file" accept=".json,application/json">
+ <div id="preview" class="notice" style="margin-top:12px">No hay archivo seleccionado.</div>
+ <div id="restoreOptions" hidden>
+  <label class="choice"><input type="radio" name="mode" value="merge" checked><span><strong>Fusionar con los datos existentes</strong><small>Conserva los registros actuales y agrega los del respaldo. Los registros con el mismo ID se sustituyen por su copia respaldada.</small></span></label>
+  <label class="choice"><input type="radio" name="mode" value="replace"><span><strong>Reemplazar todos los datos NyA de este navegador</strong><small>Elimina las claves NyA actuales y las sustituye por las incluidas en el archivo. No afecta a otras aplicaciones.</small></span></label>
+  <div class="actions"><button class="primary" id="restore">Restaurar respaldo</button></div>
+ </div>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">03</span><h2>Contenido local detectado</h2></div>
+ <div class="tablewrap"><table><thead><tr><th>Módulo / clave</th><th>Registros / tamaño</th><th>Estado</th></tr></thead><tbody id="keys"></tbody></table></div>
+ <p class="hint" style="margin:10px 0 0">Los datos están aislados por navegador, perfil y dirección web. No se sincronizan automáticamente entre computadoras ni navegadores.</p>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">i</span><h2>Recomendación de respaldo</h2></div>
+ <div class="notice warning">Haz un respaldo después de cada jornada de captura y antes de limpiar datos del navegador. Para pasar NyA a otra computadora, abre esta misma página en el otro equipo y restaura el JSON. Mantén al menos una copia separada del equipo.</div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+let selected=null,backupData=null;
+const labels={
+ 'nya_david_folios_v1':'David · Folios e IVA',
+ 'nya_tickets_diaz_v1':'Díaz Camacho · Tickets SAT',
+ 'nya_tickets_tano_v1':'Tano Guerrero · Tickets CONTPAQi',
+ 'nya_cesar_complementos_v1':'César Valtierra · Complementos',
+ 'nya_carta_porte_clientes_v3':'Carta Porte · Directorio de clientes',
+ 'nya_carta_porte_clients_v2':'Carta Porte · Directorio anterior'
+};
+function keys(){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nya_'))out.push(k)}return out.sort()}
+function count(value){if(Array.isArray(value))return value.length+' registro(s)';if(value&&typeof value==='object')return Object.keys(value).length+' campo(s)';return '1 valor'}
+function scan(){
+ const ks=keys();let bytes=0,rows='';
+ ks.forEach(k=>{const raw=localStorage.getItem(k)||'';bytes+=new Blob([raw]).size;let val;try{val=JSON.parse(raw)}catch(e){val=raw}
+ rows+='<tr><td>'+(labels[k]||k)+'</td><td>'+count(val)+' · '+(new Blob([raw]).size/1024).toFixed(1)+' KB</td><td>Disponible</td></tr>'});
+ $('keys').innerHTML=rows||'<tr><td colspan="3">No hay datos NyA guardados en este navegador.</td></tr>';
+ $('keyCount').textContent=ks.length;$('dataSize').textContent=(bytes/1024).toFixed(1)+' KB';$('checkedAt').textContent=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+}
+function download(name,content){const url=URL.createObjectURL(new Blob([content],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+function backup(){
+ const items={};keys().forEach(k=>{const raw=localStorage.getItem(k);try{items[k]=JSON.parse(raw)}catch(e){items[k]=raw}});
+ const packet={app:'NyA',format:'nya-local-backup',version:1,createdAt:new Date().toISOString(),origin:location.origin,items};
+ download('NyA_Respaldo_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(packet,null,2));
+ $('status').textContent='Respaldo creado con '+Object.keys(items).length+' clave(s).';scan();
+}
+function previewFile(){
+ const f=$('file').files[0];selected=null;backupData=null;$('restoreOptions').hidden=true;
+ if(!f){$('preview').textContent='No hay archivo seleccionado.';return}
+ const reader=new FileReader();reader.onload=()=>{
+  try{
+   const obj=JSON.parse(reader.result);
+   if(obj.app!=='NyA'||obj.format!=='nya-local-backup'||!obj.items||typeof obj.items!=='object')throw Error('El archivo no tiene el formato de respaldo completo de NyA.');
+   const names=Object.keys(obj.items).filter(k=>k.startsWith('nya_'));
+   if(!names.length)throw Error('El respaldo no contiene datos de módulos NyA.');
+   selected=f;backupData=obj;
+   $('preview').innerHTML='<strong>Respaldo válido</strong><br>Fecha: '+new Date(obj.createdAt||Date.now()).toLocaleString('es-MX')+'<br>Claves NyA incluidas: '+names.length+'<br>Contenido: '+names.map(k=>labels[k]||k).join(' · ');
+   $('restoreOptions').hidden=false;
+  }catch(e){$('preview').textContent=e.message;$('restoreOptions').hidden=true}
+ };reader.readAsText(f);
+}
+function merge(current,incoming){
+ if(Array.isArray(current)&&Array.isArray(incoming)){
+  const map=new Map();current.forEach((x,i)=>map.set(x&&x.id?'id:'+x.id:'json:'+JSON.stringify(x),x));
+  incoming.forEach(x=>map.set(x&&x.id?'id:'+x.id:'json:'+JSON.stringify(x),x));return [...map.values()];
+ }
+ if(current&&incoming&&typeof current==='object'&&typeof incoming==='object'&&!Array.isArray(current)&&!Array.isArray(incoming))return {...current,...incoming};
+ return incoming;
+}
+function restore(){
+ if(!backupData)return;
+ const mode=document.querySelector('input[name="mode"]:checked')?.value||'merge';
+ if(!confirm(mode==='replace'?'Esto reemplazará todas las claves NyA existentes en este navegador. ¿Continuar?':'Esto fusionará el respaldo con los datos locales. ¿Continuar?'))return;
+ const items=backupData.items,ks=Object.keys(items).filter(k=>k.startsWith('nya_'));
+ try{
+  if(mode==='replace')keys().forEach(k=>localStorage.removeItem(k));
+  ks.forEach(k=>{
+   let val=items[k];
+   if(mode==='merge'&&localStorage.getItem(k)!==null){let current;try{current=JSON.parse(localStorage.getItem(k))}catch(e){current=localStorage.getItem(k)}val=merge(current,val)}
+   localStorage.setItem(k,typeof val==='string'?val:JSON.stringify(val));
+  });
+  $('status').textContent='Restauración completada. '+ks.length+' clave(s) restaurada(s).';$('status').classList.remove('error');scan();
+ }catch(e){$('status').textContent='La restauración se interrumpió: '+e.message;$('status').classList.add('error')}
+}
+$('backup').addEventListener('click',backup);$('refresh').addEventListener('click',scan);$('file').addEventListener('change',previewFile);$('restore').addEventListener('click',restore);
+scan();
+})();
+</script></body></html>
