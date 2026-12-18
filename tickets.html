@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14243a">
+<title>NyA · Captura de tickets</title>
+<script src="./vendor/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#14243a;--blue:#2563eb;--teal:#0f766e;--ink:#172033;--muted:#64748b;--line:#e5eaf1;--bg:#f3f6fb;--red:#b42318;--green:#087e5b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#101f35,#1c3d60);color:white;padding:25px max(20px,calc((100% - 1120px)/2)) 28px}
+header small{color:#a9c4e4;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800}h1{margin:7px 0;font-size:clamp(26px,4vw,36px);letter-spacing:-.04em}header p{margin:0;color:#c7d7e8}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.back{color:#dbeafe;text-decoration:none;font-weight:700;font-size:13px}
+main{max-width:1120px;margin:25px auto;padding:0 18px 55px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:21px;box-shadow:0 8px 26px #132b4508;margin-bottom:16px}
+.heading{display:flex;gap:10px;align-items:center;margin:0 0 6px}.tag{width:29px;height:29px;border-radius:9px;background:#eaf2ff;color:#1d4ed8;display:grid;place-items:center;font-weight:800;font-size:12px}.heading h2{font-size:17px;margin:0}.hint{font-size:13px;color:var(--muted);margin:0 0 15px}
+.notice{padding:12px 14px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12px;margin:12px 0}
+.notice.warning{background:#fffbeb;border-color:#fde68a;color:#854d0e}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.metric{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:13px}.metric span{font-size:11px;color:var(--muted);display:block}.metric strong{font-size:21px;letter-spacing:-.03em;display:block;margin-top:3px}
+.drop{border:1.5px dashed #b8c8da;background:#f8fbff;border-radius:13px;padding:20px;text-align:center}.drop input{display:block;max-width:100%;margin:12px auto 0}
+.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:13px}button{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-size:13px;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--blue);color:white}.secondary{background:#eaf0f7;color:#1e3652}.danger{background:#fff1f2;color:var(--red)}
+.status{font-size:12px;color:var(--green);min-height:18px}.status.error{color:var(--red)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:10px}table{width:100%;min-width:930px;border-collapse:collapse;font-size:12px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{background:#f8fafc;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em}tr:last-child td{border-bottom:0}
+td input{width:100%;min-width:80px;border:1px solid #d6deea;border-radius:7px;padding:7px 8px;font:inherit;color:var(--ink)}td input.money{min-width:100px;text-align:right;font-variant-numeric:tabular-nums}td input.date{min-width:125px}
+.empty{text-align:center;color:var(--muted);padding:25px;white-space:normal}.pill{display:inline-block;padding:3px 7px;background:#fef3c7;color:#92400e;border-radius:20px;font-size:10px;font-weight:800}.pill.ok{background:#dcfce7;color:#166534}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tools input{border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;font:inherit}
+small.muted{color:var(--muted)}.privacy{padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:#f8fafc;color:#475569;font-size:12px}
+@media(max-width:650px){header{padding:22px 18px}.card{padding:16px}.metrics{grid-template-columns:1fr}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="top"><small>Automatización NyA · Tickets físicos</small><a class="back" href="./index.html">← Panel principal</a></div><h1 id="pageTitle">Captura de tickets</h1><p id="pageSubtitle">Lectura asistida de tickets físicos y preparación de datos para captura.</p></header>
+<main>
+<section class="metrics">
+ <div class="metric"><span>Registros guardados</span><strong id="countMetric">0</strong></div>
+ <div class="metric"><span>Total de tickets</span><strong id="sumMetric">$0.00</strong></div>
+ <div class="metric"><span>Tickets por revisar</span><strong id="reviewMetric">0</strong></div>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">01</span><h2>Agregar tickets físicos</h2></div>
+ <p class="hint">Carga fotografías o PDF. NyA intentará leer folio, fecha e importe; verifica y corrige cada dato antes de guardar.</p>
+ <div class="drop"><strong>Selecciona imágenes o PDF de los tickets</strong><input id="files" type="file" multiple accept="image/*,.pdf"></div>
+ <div class="actions"><button class="primary" id="runOcr" type="button">Leer documentos con OCR</button><button class="secondary" id="addManual" type="button">Agregar captura manual</button><span class="status" id="ocrStatus" role="status" aria-live="polite"></span></div>
+ <div class="notice warning">OCR es una ayuda, no una validación fiscal: revisa los datos contra el documento físico. Para leer fotografías y PDF escaneados se requiere conexión para cargar las bibliotecas de OCR; los documentos se procesan en este navegador y no se suben a NyA.</div>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">02</span><h2>Revisar y guardar</h2></div>
+ <p class="hint" id="destinationHint">Los datos se preparan para su captura en el sistema correspondiente.</p>
+ <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Folio</th><th>Total (MXN)</th><th>RFC (opcional)</th><th>UUID (opcional)</th><th>Documento origen</th><th></th></tr></thead><tbody id="draftRows"><tr><td colspan="7" class="empty">Agrega documentos o una captura manual.</td></tr></tbody></table></div>
+ <div class="actions"><button class="primary" id="saveDrafts" type="button" disabled>Guardar registros revisados</button><button class="secondary" id="clearDrafts" type="button" disabled>Vaciar revisión</button></div>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">03</span><h2>Historial del cliente</h2></div>
+ <p class="hint">Consulta lo guardado y genera un archivo de trabajo para el proceso de captura.</p>
+ <div class="tools"><input id="search" type="search" placeholder="Buscar por folio o fecha"><button class="secondary" id="exportExcel" type="button">Exportar Excel</button><button class="secondary" id="exportCsv" type="button">Exportar CSV</button><button class="secondary" id="exportJson" type="button">Respaldar JSON</button><label class="secondary" style="padding:9px 12px;border-radius:9px;font-weight:750;cursor:pointer">Restaurar JSON<input id="importJson" type="file" accept=".json,application/json" hidden></label></div>
+ <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Folio</th><th>Total</th><th>RFC</th><th>UUID</th><th>Origen</th><th>Acciones</th></tr></thead><tbody id="historyRows"><tr><td colspan="7" class="empty">No hay registros guardados.</td></tr></tbody></table></div>
+ <p class="hint" id="historySummary" style="margin:10px 0 0"></p>
+</section>
+<section class="card">
+ <div class="heading"><span class="tag">i</span><h2>Alcance del módulo</h2></div>
+ <div class="privacy"><strong id="scopeHeading">Preparación de captura.</strong> Este módulo organiza y valida la información capturada desde tickets. No inicia sesión ni registra automáticamente operaciones dentro del SAT o CONTPAQi. La captura definitiva se realiza en el sistema autorizado, usando el archivo de trabajo como apoyo.</div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),client=params.get('client')==='tano'?'tano':'diaz';
+const config=client==='tano'?{name:'Tano Guerrero',system:'CONTPAQi Facturación',key:'nya_tickets_tano_v1'}:{name:'Díaz Camacho',system:'SAT',key:'nya_tickets_diaz_v1'};
+$('pageTitle').textContent='Tickets · '+config.name;
+$('pageSubtitle').textContent='Captura asistida de tickets físicos · Preparación para '+config.system+'.';
+$('destinationHint').textContent='Destino del proceso: '+config.system+'. Revisa fecha, folio e importe antes de guardar.';
+$('scopeHeading').textContent='Preparación para '+config.system+'.';
+let records=[],drafts=[],selectedFiles=[];
+const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(n)||0);
+const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const round=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
+function load(){try{const x=JSON.parse(localStorage.getItem(config.key)||'[]');records=Array.isArray(x)?x:[]}catch(e){records=[];setStatus('No se pudo leer el historial local.',true)}}
+function persist(){try{localStorage.setItem(config.key,JSON.stringify(records));return true}catch(e){setStatus('No se pudo guardar: almacenamiento local lleno o bloqueado.',true);return false}}
+function setStatus(t,error=false){$('ocrStatus').textContent=t;$('ocrStatus').classList.toggle('error',error)}
+function renderDrafts(){
+ $('draftRows').innerHTML=drafts.length?drafts.map((r,i)=>'<tr data-row="'+i+'"><td><input class="date" data-field="date" type="date" value="'+escape(r.date)+'"></td><td><input data-field="folio" maxlength="100" placeholder="Folio" value="'+escape(r.folio)+'"></td><td><input class="money" data-field="total" type="number" min="0.01" step="0.01" value="'+escape(r.total??'')+'" placeholder="0.00"></td><td><input data-field="rfc" value="'+escape(r.rfc||'')+'" placeholder="Opcional"></td><td><input data-field="uuid" value="'+escape(r.uuid||'')+'" placeholder="Opcional"></td><td><small class="muted">'+escape(r.source||'Captura manual')+'<br><span class="pill">'+escape(r.status||'Revisar')+'</span></small></td><td><button class="danger" data-remove="'+i+'" type="button">Quitar</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">Agrega documentos o una captura manual.</td></tr>';
+ $('saveDrafts').disabled=!drafts.length;$('clearDrafts').disabled=!drafts.length;
+}
+function renderHistory(){
+ const q=$('search').value.toLowerCase().trim(),list=records.filter(r=>(r.folio+' '+r.date+' '+r.uuid+' '+r.rfc).toLowerCase().includes(q)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ $('historyRows').innerHTML=list.length?list.map(r=>'<tr><td>'+escape(r.date)+'</td><td><strong>'+escape(r.folio)+'</strong></td><td>'+money(r.total)+'</td><td>'+escape(r.rfc||'—')+'</td><td>'+escape(r.uuid||'—')+'</td><td>'+escape(r.source||'—')+'</td><td><button class="danger" data-delete="'+escape(r.id)+'" type="button">Eliminar</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">'+(records.length?'No hay resultados.':'No hay registros guardados.')+'</td></tr>';
+ $('historySummary').textContent=list.length+' visible(s) de '+records.length+' registro(s).';
+ $('countMetric').textContent=records.length;$('sumMetric').textContent=money(records.reduce((s,r)=>s+Number(r.total||0),0));$('reviewMetric').textContent=records.filter(r=>r.status!=='Revisado').length;
+ $('exportExcel').disabled=!records.length;$('exportCsv').disabled=!records.length;$('exportJson').disabled=!records.length;
+}
+function addManual(){drafts.push({date:today(),folio:'',total:'',rfc:'',uuid:'',source:'Captura manual',status:'Manual'});renderDrafts()}
+function toIsoDate(s){
+ if(!s)return '';
+ let m=s.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+ if(m){let y=Number(m[3]);if(y<100)y+=2000;const d=String(m[1]).padStart(2,'0'),mo=String(m[2]).padStart(2,'0');return y>=1900&&y<=2100?y+'-'+mo+'-'+d:''}
+ m=s.match(/(20\d{2})-(\d{1,2})-(\d{1,2})/);return m?m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0'):'';
+}
+function parseAmount(s){let v=String(s||'').replace(/[^\d,.-]/g,'');if(v.includes(',')&&v.includes('.'))v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');else if(v.includes(','))v=/,\d{1,2}$/.test(v)?v.replace(',','.'):v.replace(/,/g,'');const n=Number(v);return Number.isFinite(n)?round(n):''}
+function parseTicket(text,source){
+ const t=String(text||'').replace(/\u00a0/g,' ');
+ const folio=(t.match(/(?:folio|ticket|no\.?\s*(?:de\s*)?(?:folio|ticket))\s*(?:n[uú]m(?:ero)?\.?|#|:|-)?\s*([A-Z0-9][A-Z0-9/_-]{1,})/i)||[])[1]||'';
+ const dateRaw=(t.match(/\b(?:fecha\s*[:\-]?\s*)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|20\d{2}-\d{1,2}-\d{1,2})\b/i)||[])[1]||'';
+ let totalRaw=(t.match(/(?:total(?:\s+(?:a\s+pagar|general|venta|del\s+ticket))?|importe\s+total)\s*[:\-]?\s*(?:MXN\s*)?\$?\s*([\d,]+(?:\.\d{2})?)/i)||[])[1]||'';
+ let status='Revisar';if(folio&&dateRaw&&totalRaw)status='Candidato OCR';
+ return {date:toIsoDate(dateRaw),folio:folio.trim(),total:parseAmount(totalRaw),rfc:((t.match(/\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/i)||[])[0]||'').toUpperCase(),uuid:((t.match(/\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i)||[])[0]||'').toUpperCase(),source,status,rawText:t.slice(0,5000)};
+}
+async function loadLib(src,test){if(test())return;await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('No se pudo cargar una biblioteca OCR. Revisa la conexión.'));document.head.appendChild(s)});if(!test())throw Error('La biblioteca no se inicializó.')}
+async function runOcr(){
+ selectedFiles=Array.from($('files').files||[]);if(!selectedFiles.length){setStatus('Selecciona al menos una imagen o PDF.',true);return}
+ const btn=$('runOcr');btn.disabled=true;try{
+  await loadLib('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',()=>!!window.Tesseract);
+  const worker=await Tesseract.createWorker('spa');
+  try{
+   let processed=0;
+   for(const file of selectedFiles){
+    const ext=file.name.split('.').pop().toLowerCase();
+    if(file.type==='application/pdf'||ext==='pdf'){
+     await loadLib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>!!window.pdfjsLib);
+     pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+     const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),disableWorker:true}).promise;
+     for(let p=1;p<=Math.min(pdf.numPages,10);p++){
+      setStatus('Leyendo '+file.name+' · página '+p+' de '+pdf.numPages+'…');
+      const page=await pdf.getPage(p),vp=page.getViewport({scale:2}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+      canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:ctx,viewport:vp}).promise;
+      const out=await worker.recognize(canvas);drafts.push(parseTicket(out.data.text,file.name+' · pág. '+p));processed++;
+     }
+    }else if(file.type.startsWith('image/')||['png','jpg','jpeg','webp','bmp'].includes(ext)){
+     setStatus('Leyendo '+file.name+'…');const out=await worker.recognize(file);drafts.push(parseTicket(out.data.text,file.name));processed++;
+    }else{drafts.push({date:'',folio:'',total:'',rfc:'',uuid:'',source:file.name,status:'Formato no compatible'});}
+   }
+   renderDrafts();setStatus(processed+' documento(s) leído(s). Corrige los campos resaltados y guarda.');
+  }finally{await worker.terminate()}
+ }catch(e){setStatus(e.message||'No se pudieron leer los documentos.',true)}finally{btn.disabled=false}
+}
+function saveDrafts(){
+ let valid=[],errors=[];
+ drafts.forEach((r,i)=>{
+  const folio=String(r.folio||'').trim(),total=Number(r.total),date=String(r.date||'');
+  if(!folio||!date||!Number.isFinite(total)||total<=0){errors.push('Fila '+(i+1)+': falta fecha, folio o total válido.');return}
+  const key=folio.toUpperCase()+'|'+date;
+  if(records.some(x=>(x.folio+'|'+x.date).toUpperCase()===key)||valid.some(x=>(x.folio+'|'+x.date).toUpperCase()===key)){errors.push('Fila '+(i+1)+': posible folio duplicado '+folio+'.');return}
+  valid.push({...r,id:'tkt-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,6),folio,date,total:round(total),rfc:String(r.rfc||'').trim().toUpperCase(),uuid:String(r.uuid||'').trim().toUpperCase(),status:'Revisado',createdAt:new Date().toISOString()});
+ });
+ if(!valid.length){setStatus(errors[0]||'No hay registros válidos para guardar.',true);return}
+ records.push(...valid);if(!persist())return;drafts=drafts.filter((r,i)=>!valid.some(v=>v.folio===String(r.folio||'').trim()&&v.date===r.date));renderDrafts();renderHistory();setStatus(valid.length+' folio(s) guardado(s). '+(errors.length?errors.length+' fila(s) requieren corrección.':''),errors.length>0);
+}
+function exportFile(kind){
+ const rows=records.map(r=>({Fecha:r.date,Folio:r.folio,Total_MXN:r.total,RFC:r.rfc||'',UUID:r.uuid||'',Documento_origen:r.source||'',Estado:r.status||''}));
+ if(kind==='json'){download('NyA_'+client+'_tickets.json',JSON.stringify({app:'NyA',client,exportedAt:new Date().toISOString(),records},null,2),'application/json');return}
+ if(kind==='csv'){const csv='\uFEFF'+[Object.keys(rows[0]),...rows.map(Object.values)].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('NyA_'+client+'_tickets.csv',csv,'text/csv;charset=utf-8');return}
+ if(!window.XLSX){setStatus('No se pudo cargar el exportador Excel local.',true);return}
+ const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:14},{wch:22},{wch:16},{wch:18},{wch:38},{wch:32},{wch:16}];
+ rows.forEach((r,i)=>{const cell=ws['C'+(i+2)];if(cell)cell.z='"$"#,##0.00'});
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Tickets');
+ const sums=[['Cliente',config.name],['Destino',config.system],['Total de tickets',records.length],['Suma de importes',records.reduce((s,r)=>s+r.total,0)],['Fecha de exportación',today()]];
+ const sw=XLSX.utils.aoa_to_sheet(sums);sw['!cols']=[{wch:24},{wch:38}];if(sw.B4)sw.B4.z='"$"#,##0.00';XLSX.utils.book_append_sheet(wb,sw,'Resumen');
+ XLSX.writeFile(wb,'NyA_'+client+'_tickets_'+today()+'.xlsx');
+}
+function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+$('files').addEventListener('change',()=>setStatus($('files').files.length+' documento(s) seleccionado(s).'));
+$('runOcr').addEventListener('click',runOcr);$('addManual').addEventListener('click',addManual);$('saveDrafts').addEventListener('click',saveDrafts);
+$('clearDrafts').addEventListener('click',()=>{drafts=[];renderDrafts();setStatus('Revisión vaciada.')});
+$('draftRows').addEventListener('input',e=>{const tr=e.target.closest('tr[data-row]');if(!tr)return;const r=drafts[Number(tr.dataset.row)];if(!r)return;r[e.target.dataset.field]=e.target.value});
+$('draftRows').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;drafts.splice(Number(b.dataset.remove),1);renderDrafts()});
+$('historyRows').addEventListener('click',e=>{const b=e.target.closest('[data-delete]');if(!b)return;if(!confirm('¿Eliminar este registro?'))return;records=records.filter(r=>r.id!==b.dataset.delete);if(persist())renderHistory()});
+$('search').addEventListener('input',renderHistory);
+$('exportExcel').addEventListener('click',()=>exportFile('xlsx'));$('exportCsv').addEventListener('click',()=>exportFile('csv'));$('exportJson').addEventListener('click',()=>exportFile('json'));
+$('importJson').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text()),incoming=Array.isArray(data)?data:data.records;if(!Array.isArray(incoming))throw Error('El JSON no contiene registros.');const map=new Map(records.map(r=>[r.id,r]));incoming.forEach(r=>{if(r&&r.id)map.set(r.id,r)});records=[...map.values()];if(persist()){renderHistory();setStatus('Respaldo restaurado. '+incoming.length+' registro(s) recibidos.')}}catch(err){setStatus(err.message,true)}finally{e.target.value=''}});
+load();renderDrafts();renderHistory();
+})();
+</script>
+</body></html>
