@@ -41,26 +41,12 @@ main{max-width:1040px;margin:28px auto;padding:0 20px 60px}.card{background:#fff
   <article style="border:1px solid #dbe3ee;border-radius:13px;padding:16px;background:#f8fbff">
    <small style="color:#2563eb;font-weight:800;letter-spacing:.08em">DAVID QUINTERO · FOLIOS</small><h3 style="margin:7px 0 4px;font-size:17px">Control de folios con OCR</h3><p class="hint">OCR desde fotos/PDF, captura manual, subtotal = total ÷ 1.16 e historial.</p><a class="primary" style="display:inline-block;text-decoration:none" href="./david-folios.html">Abrir módulo →</a><small data-local-count="nya_david_folios_v1" style="display:block;color:#64748b;margin-top:8px">Consultando folios locales…</small>
   </article>
+
+  <article style="border:1px solid #bfdbfe;border-radius:13px;padding:16px;background:#eff6ff">
+   <small style="color:#1d4ed8;font-weight:800;letter-spacing:.08em">LAURA · EXCEL</small><h3 style="margin:7px 0 4px;font-size:17px">Excels Laura</h3><p class="hint">Lee reportes .xls, .xlsx y .csv en lote y genera un Excel independiente por archivo.</p><a class="primary" style="display:inline-block;text-decoration:none" href="./excels-laura.html">Abrir módulo →</a><small style="display:block;color:#64748b;margin-top:8px">Procesamiento local · múltiples archivos</small>
+  </article>
  </div>
  <div class="actions" style="margin-top:15px"><a class="secondary" style="display:inline-block;text-decoration:none" href="./respaldo.html">Respaldar y restaurar datos →</a><span class="foot" style="margin:0">Los registros se guardan localmente; no hay sincronización automática entre equipos. Instala NyA desde el menú de Chrome o Edge para abrirla como aplicación web.</span></div>
-</section>
-<section class="card">
- <div class="step"><span class="num">01</span><h2>Herramienta general · Reportes de ventas</h2></div>
- <div class="step"><span class="num">1</span><h2>Selecciona el reporte original</h2></div>
- <p class="hint">Selecciona varios archivos .xls, .xlsx o .csv. NyA procesará cada reporte por separado y generará un Excel individual. El procesamiento se realiza en este dispositivo; tus archivos no se cargan a un servidor.</p>
- <div class="drop" id="drop"><strong>Arrastra aquí todos tus reportes</strong><span style="color:#64748b;font-size:13px">o selecciona varios archivos de tu equipo</span><input id="file" type="file" accept=".xls,.xlsx,.xlsm,.csv" multiple></div>
- <div class="filemeta" id="filemeta">Ningún archivo seleccionado.</div>
- <div class="actions" style="margin-top:14px"><button class="primary" id="process" disabled>Procesar archivos seleccionados</button><button class="secondary" id="clear">Limpiar selección</button><span class="status" id="batchstatus"></span></div>
-</section>
-<section class="card hidden" id="result">
- <div class="step"><span class="num">2</span><h2>Resultados del procesamiento por lotes</h2></div>
- <p class="hint">Cada reporte genera su propio Excel. Los archivos con error quedan identificados y no impiden descargar los demás.</p>
- <div class="tablewrap"><table style="min-width:720px"><thead><tr><th>Archivo original</th><th>Fecha</th><th>Documentos</th><th>Total ventas</th><th>Resultado</th><th>Descarga</th></tr></thead><tbody id="batchrows"></tbody></table></div>
- <p class="foot">Cada Excel conserva el formato del concentrado actual, la fecha del reporte y el cálculo de base (total ÷ 1.16). Los reportes se mantienen independientes.</p>
-</section>
-<section class="card">
- <div class="step"><span class="num">i</span><h2>Qué hace la herramienta</h2></div>
- <p class="hint" style="margin-bottom:0">Identifica cada fila de venta por fecha y folio, toma el campo <b>Total</b> del ticket, cuenta los documentos y suma los importes. No modifica tu archivo original. Si el reporte cambia de estructura, la herramienta avisará en lugar de inventar resultados.</p>
 </section>
 </main>
 <script>
