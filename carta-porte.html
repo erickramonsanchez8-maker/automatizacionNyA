@@ -239,65 +239,110 @@ function pushCandidate(key,value,why,confidence='Media'){
 function analyzeRequest(){
  const raw=$('sourceText').value.trim();analysisCandidates=[];
  if(!raw){alert('Pega mensajes o transcripciones antes de analizar.');return}
- const t=norm(raw),has=(...words)=>words.some(w=>t.includes(w));
- const origin=findMatch(t,[/(?:recoger|recolectar|recogemos|cargar|cargamos|sale|salida)\s+(?:la mercancia\s+)?(?:en|desde|de)\s+([^.;\n]{3,100})/i,/\borigen\s*(?:es|:|en)?\s*([^.;\n]{3,100})/i,/\b(?:bodega|almacen|planta)\s+(?:de|en)\s+([^.;\n]{3,80})/i]);
- const dest=findMatch(t,[/(?:entregar|entrega|destino|descargar|llegar|llevar|dejar)\s+(?:la mercancia\s+)?(?:en|a|hasta)\s+([^.;\n]{3,100})/i,/\bse entrega\s+(?:el\s+\w+\s+)?(?:en|a)\s+([^.;\n]{3,100})/i]);
- const goodsText=findMatch(t,[/(?:mercancia|producto|material|carga)\s*(?:es|:|consiste en|que llevamos|de)?\s*([^.;\n]{3,90})/i,/(?:transportamos|vamos a transportar|se transportan)\s+([^.;\n]{3,90})/i,/\d+(?:[.,]\d+)?\s*(?:toneladas?|kgs?|kilogramos?|kilos?|piezas?|cajas?|tarimas?|bultos?)\s+de\s+([^.;\n]{2,70})/i]);
- const qtyMatch=t.match(/\b(?:(?:son|cantidad|llevamos|van|transportamos|aproximadamente)\s+)?(\d+(?:[.,]\d+)?)\s*(toneladas?|kgs?|kilogramos?|kilos?|piezas?|cajas?|tarimas?|bultos?)\b/i);
- const weight=findMatch(t,[/\b(?:peso|pesan|pesando)\s*(?:total)?\s*(?:de|:)?\s*(\d+(?:[.,]\d+)?)\s*(?:kg|kgs|kilos|kilogramos)\b/i]);
- const distance=findMatch(t,[/\b(?:distancia|recorrido)\s*(?:total)?\s*(?:de|:)?\s*(\d+(?:[.,]\d+)?)\s*(?:km|kilometros)\b/i,/\b(\d+(?:[.,]\d+)?)\s*(?:km|kilometros)\b/i]);
- const plates=findMatch(t,[/\b(?:placas?|matricula)\s*(?:del camion|del tractocamion|del vehiculo)?\s*(?:son|es|:)?\s*([a-z]{2,3}[- ]?\d{2,4}[- ]?[a-z0-9]{0,3})\b/i]);
- const license=findMatch(t,[/\b(?:licencia|licencia federal)\s*(?:del operador)?\s*(?:numero|no\.?|:)?\s*([a-z0-9-]{5,})/i]);
- const driver=findMatch(raw,[/(?:operador|chofer|conductor)\s*(?:es|:|se llama)?\s*([^,.;\n]{5,60})/i]);
+ const t=norm(raw),lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const findings=[],conflicts=[];
+ const add=(key,value,why,confidence='Media',line='')=>{
+  value=String(value||'').trim().replace(/[.,;]+$/,'');
+  if(!value)return;
+  const target=key.startsWith('goods.')?$('goods').children[0]?.querySelector('[data-item="'+key.split('.')[1]+'"]'):
+   key.startsWith('location.')?null:key.startsWith('figure.')?null:document.querySelector('[data-field="'+key+'"]');
+  analysisCandidates.push({key,value,why,confidence,existing:!!target?.value.trim(),source:line||'Texto proporcionado'});
+ };
+ const all=(patterns)=>{
+  const out=[];
+  for(const line of lines)for(const re of patterns){const m=line.match(re);if(m&&m[1])out.push({value:m[1].trim(),line})}
+  return out;
+ };
+ const unique=arr=>[...new Map(arr.map(x=>[norm(x.value).replace(/\s+/g,' '),x])).values()];
+ const origins=unique(all([
+  /\borigen\s*[:=-]\s*(.+)$/i,/\b(?:recoger|recolectar|cargar|carga|salida)\s+(?:la mercanc[ií]a\s+)?(?:en|desde|de)\s+(.+)$/i,
+  /\b(?:sale|salimos)\s+de\s+(.+)$/i,/\b(?:punto de carga|lugar de carga)\s*[:=-]\s*(.+)$/i
+ ]));
+ const destinations=unique(all([
+  /\bdestino\s*[:=-]\s*(.+)$/i,/\b(?:entregar|entrega|descargar|descarga|llevar|dejar|llegar)\s+(?:la mercanc[ií]a\s+)?(?:en|a|hasta)\s+(.+)$/i,
+  /\b(?:se entrega|llega)\s+(?:en|a)\s+(.+)$/i,/\b(?:punto de descarga|lugar de descarga)\s*[:=-]\s*(.+)$/i
+ ]));
+ const goods=unique(all([
+  /\b(?:mercanc[ií]a|producto|material|carga)\s*[:=-]\s*(.+)$/i,
+  /\b(?:transportamos|vamos a transportar|se transporta|se transportar[aá])\s+(.+)$/i
+ ]));
+ const qty=all([/\b(?:cantidad|son|llevamos|van|transportamos)?\s*(\d+(?:[.,]\d+)?)\s*(toneladas?|ton|kgs?|kilogramos?|kilos?|piezas?|cajas?|tarimas?|bultos?|pallets?)\b/i]);
+ const weights=all([/\b(?:peso(?:\s+bruto|\s+neto|\s+total)?|pesan)\s*(?:es|de|:)?\s*(\d+(?:[.,]\d+)?)\s*(kg|kgs|kilogramos|kilos|toneladas?|ton)\b/i]);
+ const distances=all([/\b(?:distancia|recorrido|kilometraje)\s*(?:total)?\s*(?:es|de|:)?\s*(\d+(?:[.,]\d+)?)\s*(km|kil[oó]metros?)\b/i]);
+ const plates=all([/\b(?:placas?|matr[ií]cula)(?:\s+(?:del|de la)\s+(?:cam[ií]on|tractocami[oó]n|veh[ií]culo))?\s*(?:son|es|:|n[uú]mero)?\s*([a-z]{2,3}[- ]?\d{2,4}[- ]?[a-z0-9]{0,3})\b/i]);
+ const drivers=all([/\b(?:operador|chofer|conductor)\s*(?:es|:|se llama)?\s+([a-záéíóúñ][a-záéíóúñ .'-]{3,55})/i]);
+ const licenses=all([/\b(?:licencia(?: federal)?)(?:\s+(?:del operador|del chofer))?\s*(?:n[uú]mero|no\.?|:)?\s*([a-z0-9-]{5,})/i]);
+ const dates=all([/\b(?:fecha(?: de carga| de entrega| de salida| del traslado| de emisi[oó]n)?|programado para|cargar el|entregar el)\s*(?:es|:|para|el)?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b/i]);
+ const labeledIssuer=all([/\bRFC\s+(?:del\s+)?emisor\s*[:=-]\s*([A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3})\b/i]);
+ const labeledReceiver=all([/\bRFC\s+(?:del\s+)?receptor\s*[:=-]\s*([A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3})\b/i]);
  const rfcs=[...raw.matchAll(/\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/gi)].map(m=>m[0].toUpperCase());
- if(distance)pushCandidate('porte.5',distance.replace(',','.'),'Distancia expresada en kilómetros.','Alta');
- if(weight)pushCandidate('goodsTotals.0',weight.replace(',','.'),'Peso expresado explícitamente en kg.','Alta');
- if(plates)pushCandidate('vehicle.3',plates.toUpperCase(),'Posible matrícula; confirmar contra tarjeta de circulación.','Media');
- if(rfcs.length===1)pushCandidate('cfdi.7',rfcs[0],'RFC único detectado. Confirma que corresponda al receptor y no a otro participante.','Media');
- if(rfcs.length>=2){pushCandidate('cfdi.3',rfcs[0],'Primer RFC detectado; asignación provisional al emisor, confirmar.','Baja');pushCandidate('cfdi.7',rfcs[1],'Segundo RFC detectado; asignación provisional al receptor, confirmar.','Baja')}
- const explicitDate=findMatch(t,[/(?:fecha de emision|emitir el)\s*(?:es|:|el)?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})/i]);
- if(explicitDate)pushCandidate('cfdi.2',explicitDate,'Fecha de emisión indicada explícitamente.','Alta');
- const dateRelative=/\b(hoy|mañana|manana|pasado mañana|pasado manana|el lunes|el martes|el miercoles|el jueves|el viernes|el sabado|el domingo)\b/.test(t);
- if(goodsText){const el=$('goods').children[0]?.querySelector('[data-item="description"]');if(el&&!el.value)analysisCandidates.push({key:'goods.description',value:goodsText,why:'Descripción asociada a mercancía; revisar que no incluya instrucciones adicionales.',confidence:'Media',existing:false})}
- if(qtyMatch){const el=$('goods').children[0]?.querySelector('[data-item="qty"]');if(el&&!el.value)analysisCandidates.push({key:'goods.qty',value:qtyMatch[1],why:'Cantidad detectada; revisar la unidad indicada: '+qtyMatch[2]+'.',confidence:'Media',existing:false});}
- if(origin)analysisCandidates.push({key:'location.origin',value:origin,why:'Lugar asociado a recolección, carga u origen. Confirmar domicilio completo.',confidence:'Media',existing:false});
- if(dest)analysisCandidates.push({key:'location.destination',value:dest,why:'Lugar asociado a entrega o destino. Confirmar domicilio completo.',confidence:'Media',existing:false});
- if(license)analysisCandidates.push({key:'figure.license',value:license,why:'Posible licencia del operador. Confirmar número y tipo de figura.',confidence:'Baja',existing:false});
- if(driver)analysisCandidates.push({key:'figure.name',value:driver,why:'Nombre cercano a operador/chofer/conductor. Confirmar que no incluya otra instrucción.',confidence:'Media',existing:false});
- const findings=[];
- if(dateRelative)findings.push('Se menciona una fecha relativa; conviértela a día, mes y año exactos.');
- if(has('internacional','aduana','importacion','exportacion','pedimento'))findings.push('Hay indicios de operación internacional/aduanera. Revisa régimen, pedimento y documentación aplicable.');
- if(has('remolque','caja seca','plataforma','refrigerada','thermo','full','torton','rabon'))findings.push('Se menciona equipo de transporte; confirma configuración SAT, permiso, placas, seguros y remolques.');
- if(has('tonelada','toneladas'))findings.push('La carga se expresa en toneladas. No se convirtió automáticamente a kg ni se asignó como peso bruto sin confirmación.');
- if(!origin)findings.push('No se identificó un origen completo con suficiente contexto.');
- if(!dest)findings.push('No se identificó un destino completo con suficiente contexto.');
- if(!goodsText)findings.push('No se identificó una descripción clara de mercancía.');
- if(!qtyMatch)findings.push('No se detectó una cantidad con unidad inequívoca.');
- if(!plates)findings.push('No se detectaron placas del vehículo.');
- if(rfcs.length>2)findings.push('Hay varios RFC en el mensaje. Asigna cada uno al participante correcto.');
- const unique=analysisCandidates.filter((x,i,a)=>a.findIndex(y=>y.key===x.key&&y.value===x.value)===i);analysisCandidates=unique;
+ if(origins.length===1)add('location.origin',origins[0].value,'Origen identificado por una expresión de recolección/carga o etiqueta explícita. Completa calle, número, CP y referencias.', 'Media',origins[0].line);
+ if(origins.length>1){conflicts.push('Se detectaron varios posibles orígenes: '+origins.map(x=>x.value).join(' / ')+'. Confirma cuál es el punto de salida.')}
+ if(destinations.length===1)add('location.destination',destinations[0].value,'Destino identificado por una expresión de entrega/descarga o etiqueta explícita. Completa el domicilio.', 'Media',destinations[0].line);
+ if(destinations.length>1){conflicts.push('Se detectaron varios posibles destinos: '+destinations.map(x=>x.value).join(' / ')+'. Confirma el punto final y si existen paradas intermedias.')}
+ if(goods.length===1)add('goods.description',goods[0].value,'Descripción detectada. Verifica que corresponda a la descripción fiscal y a la mercancía real.', 'Media',goods[0].line);
+ if(goods.length>1){conflicts.push('Hay más de una descripción de mercancía. Revisa si son mercancías distintas o una descripción repetida.')}
+ if(qty.length===1)add('goods.qty',qty[0].value,'Cantidad detectada; la unidad mencionada es "'+qty[0].line.match(/\d+(?:[.,]\d+)?\s*([a-záéíóú]+)/i)?.[1]+'". Confirma la clave de unidad SAT.', 'Media',qty[0].line);
+ if(qty.length>1){const distinct=unique(qty);if(distinct.length>1)findings.push('Se detectaron varias cantidades/unidades. No se asignaron automáticamente para evitar mezclar bultos, piezas y peso.')}
+ if(weights.length===1){
+  const unit=weights[0].line.match(/\d+(?:[.,]\d+)?\s*(kg|kgs|kilogramos|kilos|toneladas?|ton)\b/i)?.[1]||'';
+  if(/^(kg|kgs|kilogramos|kilos)$/i.test(unit))add('goodsTotals.0',weights[0].value.replace(',','.'),'Peso indicado explícitamente en kilogramos. Confirma si es bruto, neto o total.', 'Media',weights[0].line);
+  else findings.push('El peso está expresado en toneladas. NyA no lo convirtió ni lo asignó a un campo de peso sin confirmación.');
+ }else if(weights.length>1)findings.push('Se detectaron varias referencias de peso. Distingue peso bruto, neto y total antes de capturar.');
+ if(distances.length===1)add('porte.5',distances[0].value.replace(',','.'),'Distancia indicada explícitamente en kilómetros. Confirma que sea la suma del recorrido.', 'Alta',distances[0].line);
+ if(distances.length>1&&unique(distances).length>1)conflicts.push('Se encontraron varias distancias: '+distances.map(x=>x.value).join(', ')+'. Confirma el kilometraje total del traslado.');
+ if(plates.length===1)add('vehicle.3',plates[0].value.toUpperCase(),'Posible placa del vehículo. Confirma contra tarjeta de circulación.', 'Media',plates[0].line);
+ if(plates.length>1&&unique(plates).length>1)conflicts.push('Se detectaron varias placas. Identifica tractocamión y remolques por separado.');
+ if(drivers.length===1)add('figure.name',drivers[0].value,'Nombre asociado a operador/chofer. Confirma identidad y datos de la figura.', 'Media',drivers[0].line);
+ if(licenses.length===1)add('figure.license',licenses[0].value,'Posible número de licencia. Confirma tipo, vigencia y titular.', 'Baja',licenses[0].line);
+ if(dates.length===1)add('cfdi.2',dates[0].value,'Fecha explícita detectada; confirma si corresponde a emisión o al inicio del traslado.', 'Media',dates[0].line);
+ if(dates.length>1&&unique(dates).length>1)conflicts.push('Se detectaron varias fechas. Confirma cuál corresponde a emisión y cuál al traslado.');
+ if(labeledIssuer.length===1)add('cfdi.3',labeledIssuer[0].value.toUpperCase(),'RFC etiquetado expresamente como emisor. Verifica contra la constancia fiscal.', 'Alta',labeledIssuer[0].line);
+ if(labeledReceiver.length===1)add('cfdi.7',labeledReceiver[0].value.toUpperCase(),'RFC etiquetado expresamente como receptor. Verifica contra la constancia fiscal.', 'Alta',labeledReceiver[0].line);
+ if(rfcs.length&&!labeledIssuer.length&&!labeledReceiver.length)findings.push('Se encontraron '+rfcs.length+' RFC, pero ninguno está identificado expresamente como emisor o receptor. NyA no los asignó para evitar intercambiarlos.');
+ if(labeledIssuer.length>1&&unique(labeledIssuer).length>1)conflicts.push('Hay más de un RFC etiquetado como emisor.');
+ if(labeledReceiver.length>1&&unique(labeledReceiver).length>1)conflicts.push('Hay más de un RFC etiquetado como receptor.');
+ const relativeDate=/\b(hoy|mañana|manana|pasado mañana|pasado manana|el lunes|el martes|el miercoles|el jueves|el viernes|el sabado|el domingo)\b/.test(t);
+ if(relativeDate)findings.push('La solicitud usa una fecha relativa. Confirma la fecha exacta con día, mes y año; no se calculó automáticamente.');
+ if(/\b(internacional|aduana|importacion|exportacion|pedimento|frontera)\b/.test(t))findings.push('Hay indicios de operación internacional/aduanera. Revisa país, régimen, pedimento, documentos y datos de comercio exterior aplicables.');
+ if(/\b(remolque|caja seca|plataforma|refrigerada|thermo|full|torton|rabon)\b/.test(t))findings.push('Se menciona equipo de transporte. Confirma configuración vehicular SAT, permiso, placas, seguros y datos de cada remolque.');
+ if(/\b(tonelada|toneladas)\b/.test(t))findings.push('La solicitud menciona toneladas. Confirma el tipo de peso y unidad antes de trasladarlo a los campos SAT.');
+ if(!origins.length)findings.push('No se identificó un origen. Solicita domicilio completo y código postal.');
+ if(!destinations.length)findings.push('No se identificó un destino. Solicita domicilio completo y código postal.');
+ if(!goods.length)findings.push('No se identificó con claridad la descripción de la mercancía.');
+ if(!qty.length)findings.push('No se identificó una cantidad y unidad de mercancía.');
+ if(!plates.length)findings.push('No se detectaron placas del vehículo.');
+ if(!drivers.length)findings.push('No se identificó el nombre del operador.');
+ const uniqueCandidates=analysisCandidates.filter((x,i,a)=>a.findIndex(y=>y.key===x.key&&y.value===x.value)===i);
+ analysisCandidates=uniqueCandidates;
+ const high=uniqueCandidates.filter(x=>x.confidence==='Alta').length,medium=uniqueCandidates.filter(x=>x.confidence==='Media').length,low=uniqueCandidates.filter(x=>x.confidence==='Baja').length;
  $('analysisBox').classList.remove('hidden');
- $('analysisSummary').textContent='Se encontraron '+unique.length+' dato(s) candidato(s). Las sugerencias están separadas de los datos confirmados.';
- $('analysisItems').innerHTML=(unique.length?unique.map((x,i)=>'<div class="subcard"><div class="top"><b>'+esc(x.value)+'</b><span class="pill '+(x.confidence==='Alta'?'ok':'pending')+'">'+x.confidence+'</span></div><div class="hint">'+esc(x.key)+' · '+esc(x.why)+'</div><label><input type="checkbox" data-candidate="'+i+'" '+(x.confidence==='Alta'&&!x.existing?'checked':'')+'> Aplicar esta sugerencia</label></div>').join(''):'<p class="hint">No se encontraron datos estructurados con suficiente contexto.</p>');
- if(findings.length)$('analysisItems').insertAdjacentHTML('beforeend','<div class="notice warning"><b>Por confirmar</b><br>'+findings.map(esc).join('<br>')+'</div>');
+ $('analysisSummary').textContent='Análisis de '+lines.length+' línea(s): '+uniqueCandidates.length+' dato(s) candidato(s) · '+high+' alta(s), '+medium+' media(s), '+low+' baja(s). '+conflicts.length+' contradicción(es) y '+findings.length+' punto(s) por confirmar.';
+ $('analysisItems').innerHTML=(uniqueCandidates.length?uniqueCandidates.map((x,i)=>'<div class="subcard"><div class="top"><b>'+esc(x.value)+'</b><span class="pill '+(x.confidence==='Alta'?'ok':'pending')+'">'+x.confidence+'</span></div><div class="hint">'+esc(x.key)+' · '+esc(x.why)+'<br><small>Fuente: '+esc(x.source)+'</small></div><label><input type="checkbox" data-candidate="'+i+'" '+(x.confidence==='Alta'&&!x.existing?'checked':'')+'> Aplicar esta sugerencia</label></div>').join(''):'<p class="hint">No se encontraron datos estructurados con suficiente contexto.</p>');
+ if(conflicts.length)$('analysisItems').insertAdjacentHTML('beforeend','<div class="notice warning"><b>Contradicciones que requieren confirmación</b><br>'+conflicts.map(esc).join('<br>')+'</div>');
+ if(findings.length)$('analysisItems').insertAdjacentHTML('beforeend','<div class="notice warning"><b>Datos faltantes o por confirmar</b><br>'+findings.map(esc).join('<br>')+'</div>');
  $('applySuggestions').onclick=()=>{
-  let applied=0;
+  let applied=0,skipped=0;
   document.querySelectorAll('[data-candidate]:checked').forEach(ch=>{
    const x=analysisCandidates[Number(ch.dataset.candidate)];if(!x)return;let el=document.querySelector('[data-field="'+x.key+'"]');
    if(x.key.startsWith('goods.'))el=$('goods').children[0]?.querySelector('[data-item="'+x.key.split('.')[1]+'"]');
    if(x.key==='location.origin'||x.key==='location.destination'){
     const index=x.key==='location.origin'?0:1;while($('locations').children.length<=index)addLoc();
     const card=$('locations').children[index],type=card.querySelector('[data-item="type"]'),addr=card.querySelector('[data-item="address"]');
-    if(type&&!type.value)type.value=x.key==='location.origin'?'Origen':'Destino';if(addr&&!addr.value){addr.value=x.value;applied++}return;
+    if(type&&!type.value)type.value=x.key==='location.origin'?'Origen':'Destino';
+    if(addr&&!addr.value){addr.value=x.value;applied++}else skipped++;
+    return;
    }
-   if(x.key==='figure.license'||x.key==='figure.name'){if(!$('figures').children.length)addFigure();el=$('figures').children[0]?.querySelector('[data-item="'+(x.key==='figure.license'?'license':'name')+'"]')}
-   if(el&&!el.value.trim()){el.value=x.value;applied++}
+   if(x.key==='figure.license'||x.key==='figure.name'){
+    if(!$('figures').children.length)addFigure();
+    el=$('figures').children[0]?.querySelector('[data-item="'+(x.key==='figure.license'?'license':'name')+'"]');
+   }
+   if(el&&!el.value.trim()){el.value=x.value;applied++}else skipped++;
   });
-  audit();$('extractStatus').textContent=applied+' sugerencia(s) aplicada(s). Verifica todos los campos.';
+  audit();$('extractStatus').textContent=applied+' sugerencia(s) aplicada(s), '+skipped+' omitida(s) porque el campo ya tenía datos. Revisa antes de capturar.';
  };
  audit();
 }
-
 function addLocIfNeeded(){if(!$('locations').children.length)addLoc()}
 $('extract').onclick=async()=>{await extract();analyzeRequest()};
 $('sourceText').addEventListener('change',()=>{});
