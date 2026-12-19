@@ -46,6 +46,15 @@ tr:last-child td{border-bottom:0}.empty{text-align:center;padding:28px;color:var
 .privacy strong{color:#1e3a5f}.hidden{display:none!important}
 @media(max-width:780px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){header{padding:23px 18px}.card{padding:17px}.metrics{gap:8px}.metric{padding:12px}.grid,.calculation{grid-template-columns:1fr}.toolbar{align-items:stretch}.search{width:100%}}
+
+/* Calculador de folios */
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;max-width:680px}
+.calc-help{font-size:12px;color:var(--muted);margin-top:7px}
+.calc-results{margin-top:16px}
+.calc-results table{min-width:360px}
+.calc-results tfoot td{font-weight:800;background:#f8fafc}
+.calc-total{font-size:14px;color:var(--muted);margin:12px 0 0}
+@media(max-width:560px){.calc-grid{grid-template-columns:1fr}}
 </style>
  <link rel="manifest" href="./manifest.webmanifest">
  <meta name="theme-color" content="#14243a">
@@ -57,6 +66,36 @@ tr:last-child td{border-bottom:0}.empty{text-align:center;padding:28px;color:var
  <p>Captura manual u OCR de folios físicos, con cálculo del subtotal e IVA incluido al 16%.</p>
 </header>
 <main>
+
+ <section class="card" id="folioCalculator">
+  <div class="section-title"><span class="tag">03</span><h2>Calculador de folios</h2></div>
+  <p class="hint">Distribuye un importe total entre varios folios con cantidades distintas y variaciones realistas. Cada importe se mantiene dentro de ±15% del promedio y la suma coincide exactamente con el total.</p>
+  <div class="calc-grid">
+   <div class="field"><label for="calcTotal">Importe total (MXN)</label><input id="calcTotal" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Ej. 50000.00"></div>
+   <div class="field"><label for="calcCount">Número de folios</label><input id="calcCount" type="number" min="2" max="200" step="1" inputmode="numeric" placeholder="Ej. 12"></div>
+  </div>
+  <p class="calc-help">Rango automático: promedio −15% a promedio +15%. Se permiten de 2 a 200 folios.</p>
+  <div class="actions">
+   <button class="primary" id="calcGenerate" type="button">Generar distribución</button>
+   <button class="secondary" id="calcRegenerate" type="button" disabled>Generar otra distribución</button>
+   <button class="secondary" id="calcExport" type="button" disabled>Exportar distribución CSV</button>
+   <span class="status" id="calcStatus" role="status" aria-live="polite"></span>
+  </div>
+  <div class="calculation calc-results" id="calcSummary" hidden>
+   <div class="calc"><span>IMPORTE TOTAL</span><strong id="calcOutTotal">$0.00</strong></div>
+   <div class="calc primary"><span>PROMEDIO POR FOLIO</span><strong id="calcAverage">$0.00</strong></div>
+   <div class="calc tax"><span>RANGO PERMITIDO</span><strong id="calcRange">$0.00 – $0.00</strong></div>
+  </div>
+  <div class="table-wrap" id="calcTableWrap" style="margin-top:15px" hidden>
+   <table>
+    <thead><tr><th>Folio</th><th class="num">Importe asignado</th></tr></thead>
+    <tbody id="calcRows"></tbody>
+    <tfoot><tr><td>Total distribuido</td><td class="num" id="calcOutSum">$0.00</td></tr></tfoot>
+   </table>
+  </div>
+  <p class="calc-total" id="calcValidation"></p>
+ </section>
+
  <section class="metrics" aria-label="Resumen de folios">
   <div class="metric"><span>Folios registrados</span><strong id="metricCount">0</strong><small>Registros guardados en este navegador</small></div>
   <div class="metric"><span>Total recibido</span><strong id="metricTotal">$0.00</strong><small>Importes con IVA incluido</small></div>
@@ -136,6 +175,59 @@ tr:last-child td{border-bottom:0}.empty{text-align:center;padding:28px;color:var
   <div class="privacy"><span aria-hidden="true">🔒</span><div><strong>Procesamiento local.</strong> Los registros se guardan en el almacenamiento de este navegador. No se transmiten a NyA ni a GitHub. Exporta el Excel periódicamente como respaldo; borrar los datos del navegador o cambiar de dispositivo puede hacer que el historial no esté disponible.</div></div>
  </section>
 </main>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var values=[],totalCents=0,count=0;
+var money=function(cents){return new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(cents/100)};
+function setStatus(message,error){$('calcStatus').textContent=message;$('calcStatus').classList.toggle('error',!!error)}
+function generateAmounts(total,n){
+ var lo=Math.ceil((total/n)*0.85),hi=Math.floor((total/n)*1.15);
+ if(hi-lo+1<n)throw new Error('Con este total y número de folios no existen suficientes importes distintos dentro del rango de ±15%. Reduce los folios o aumenta el total.');
+ var minSum=n*lo+(n*(n-1))/2,maxSum=n*hi-(n*(n-1))/2;
+ if(total<minSum||total>maxSum)throw new Error('No es posible distribuir exactamente el total con importes distintos dentro del rango de ±15%. Ajusta el número de folios.');
+ var spread=hi-lo-(n-1),sumY=total-minSum,q=Math.floor(sumY/n),remainder=sumY-q*n;
+ var slack=Math.min(q,spread-q-(remainder>0?1:0)),maxDeviation=Math.max(0,Math.floor(slack*0.62));
+ var deviations=[];
+ for(var i=0;i<Math.floor(n/2);i++){var d=maxDeviation?Math.floor(Math.random()*(maxDeviation+1)):0;deviations.push(-d,d)}
+ if(n%2)deviations.push(0);
+ for(var j=deviations.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1)),tmp=deviations[j];deviations[j]=deviations[k];deviations[k]=tmp}
+ var y=deviations.map(function(d){return q+d}).sort(function(a,b){return a-b});
+ for(var r=0;r<remainder;r++)y[n-1-r]+=1;
+ var amounts=y.map(function(v,i){return lo+i+v});
+ for(var z=amounts.length-1;z>0;z--){var p=Math.floor(Math.random()*(z+1)),t=amounts[z];amounts[z]=amounts[p];amounts[p]=t}
+ return {amounts:amounts,lo:lo,hi:hi};
+}
+function render(result){
+ values=result.amounts;totalCents=Math.round(Number($('calcTotal').value)*100);count=values.length;
+ $('calcOutTotal').textContent=money(totalCents);$('calcAverage').textContent=money(totalCents/count);
+ $('calcRange').textContent=money(result.lo)+' – '+money(result.hi);
+ $('calcRows').innerHTML=values.map(function(v,i){return '<tr><td>Folio '+String(i+1).padStart(2,'0')+'</td><td class="num">'+money(v)+'</td></tr>'}).join('');
+ var sum=values.reduce(function(a,b){return a+b},0);$('calcOutSum').textContent=money(sum);
+ $('calcSummary').hidden=false;$('calcTableWrap').hidden=false;$('calcRegenerate').disabled=false;$('calcExport').disabled=false;
+ $('calcValidation').textContent='Validación correcta: '+values.length+' importes distintos, todos dentro del rango permitido. Diferencia contra el total: '+money(sum-totalCents)+'.';
+ setStatus('Distribución generada correctamente.');
+}
+function run(){
+ var raw=Number($('calcTotal').value),n=Number($('calcCount').value);
+ if(!Number.isFinite(raw)||raw<=0||raw>999999999){setStatus('Ingresa un importe mayor que cero y menor o igual a $999,999,999.',true);return}
+ if(!Number.isInteger(n)||n<2||n>200){setStatus('Ingresa un número entero de folios entre 2 y 200.',true);return}
+ var cents=Math.round(raw*100);
+ if(Math.abs(raw*100-cents)>0.00001){setStatus('El importe debe tener máximo dos decimales.',true);return}
+ try{render(generateAmounts(cents,n))}catch(error){$('calcSummary').hidden=true;$('calcTableWrap').hidden=true;$('calcRegenerate').disabled=true;$('calcExport').disabled=true;$('calcValidation').textContent='';setStatus(error.message,true)}
+}
+function exportCsv(){
+ if(!values.length)return;
+ var lines=[['Folio','Importe MXN']].concat(values.map(function(v,i){return ['Folio '+String(i+1).padStart(2,'0'),(v/100).toFixed(2)]}));
+ var csv='\uFEFF'+lines.map(function(row){return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+ var url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+ a.href=url;a.download='NyA_David_Distribucion_Folios.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setStatus('Distribución exportada a CSV.');
+}
+$('calcGenerate').addEventListener('click',run);$('calcRegenerate').addEventListener('click',run);$('calcExport').addEventListener('click',exportCsv);
+})();
+</script>
+
 <script>
 (function(){
 'use strict';
