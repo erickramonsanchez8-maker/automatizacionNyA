@@ -1,8 +1,8 @@
 {
-  "name": "NyA · Centro de operaciones",
-  "short_name": "NyA",
-  "description": "Plataforma web de automatización y apoyo contable por cliente.",
-  "start_url": "./index.html",
+  "name": "REAS × NyA · Centro de control",
+  "short_name": "REAS × NyA",
+  "description": "Centro de control local para agentes, trabajos y procesos contables de NyA.",
+  "start_url": "./reas.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3f6fb",
