@@ -145,7 +145,9 @@ function saveDrafts(){
   valid.push({...r,id:'tkt-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,6),folio,date,total:round(total),rfc:String(r.rfc||'').trim().toUpperCase(),uuid:String(r.uuid||'').trim().toUpperCase(),status:'Revisado',createdAt:new Date().toISOString()});
  });
  if(!valid.length){setStatus(errors[0]||'No hay registros válidos para guardar.',true);return}
- records.push(...valid);if(!persist())return;drafts=drafts.filter((r,i)=>!valid.some(v=>v.folio===String(r.folio||'').trim()&&v.date===r.date));renderDrafts();renderHistory();setStatus(valid.length+' folio(s) guardado(s). '+(errors.length?errors.length+' fila(s) requieren corrección.':''),errors.length>0);
+ records.push(...valid);if(!persist())return;
+ if(window.NYAReasBridge)valid.forEach(function(r){window.NYAReasBridge.capture({clientId:client,module:'tickets',recordId:r.id,title:'Revisar ticket '+r.folio+' · '+config.name,payload:{date:r.date,folio:r.folio,total:r.total,source:r.source||''}}).catch(function(e){console.warn('REAS bridge:',e)})});
+ drafts=drafts.filter((r,i)=>!valid.some(v=>v.folio===String(r.folio||'').trim()&&v.date===r.date));renderDrafts();renderHistory();setStatus(valid.length+' folio(s) guardado(s). '+(errors.length?errors.length+' fila(s) requieren corrección.':''),errors.length>0);
 }
 function exportFile(kind){
  const rows=records.map(r=>({Fecha:r.date,Folio:r.folio,Total_MXN:r.total,RFC:r.rfc||'',UUID:r.uuid||'',Documento_origen:r.source||'',Estado:r.status||''}));
@@ -175,4 +177,5 @@ load();renderDrafts();renderHistory();
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
+<script src="./core/store.js"></script><script src="./core/bridge.js"></script>
 </body></html>
