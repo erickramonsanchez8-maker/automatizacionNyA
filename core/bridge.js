@@ -20,9 +20,9 @@
  function read(key){try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[]}catch(_){return []}}
  function recordId(record,index){
   if(record&&record.id)return String(record.id);
-  if(record&&(record.folio||record.date))return String((record.folio||"folio")+"-"+(record.date||""));
   if(record&&record.uuid)return String(record.uuid);
-  return "row-"+index;
+  if(record&&record.folio)return String(record.folio)+"-"+String(record.date||"");
+  return String(record&&record.date||"row")+"-"+index;
  }
  function titleFor(clientId,module,record,index){
   const client=CLIENTS[clientId],folio=record&&record.folio;
