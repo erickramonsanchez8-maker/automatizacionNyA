@@ -163,6 +163,32 @@
         return { migrated: false, reason: "migration-error", error: String(error.message || error) };
       }
     },
+    async exportAll() {
+      const data = {};
+      for (const store of STORES) data[store] = await this.all(store);
+      return { app: "NyA-REAS", format: "nya-reas-backup", version: 1, exportedAt: new Date().toISOString(), data };
+    },
+    async restoreAll(packet, replace) {
+      if (!packet || packet.app !== "NyA-REAS" || packet.format !== "nya-reas-backup" || !packet.data) throw new Error("El respaldo REAS no tiene un formato válido.");
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORES, "readwrite");
+        try {
+          STORES.forEach(name => {
+            const store = transaction.objectStore(name);
+            if (replace) store.clear();
+            const rows = Array.isArray(packet.data[name]) ? packet.data[name] : [];
+            rows.forEach(row => store.put(row));
+          });
+        } catch (error) { transaction.abort(); reject(error); return; }
+        transaction.oncomplete = async () => {
+          try { await this.audit("backup.restored", { replace: !!replace }); resolve(true); }
+          catch (error) { reject(error); }
+        };
+        transaction.onerror = () => reject(transaction.error || new Error("No se pudo restaurar la base REAS."));
+        transaction.onabort = () => reject(transaction.error || new Error("La restauración REAS fue cancelada."));
+      });
+    },
     async snapshot() {
       const [jobs, approvals, audit] = await Promise.all([this.all("jobs"), this.all("approvals"), this.all("audit")]);
       return {
