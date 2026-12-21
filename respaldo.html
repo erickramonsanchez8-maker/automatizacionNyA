@@ -69,12 +69,12 @@ function scan(){
 function download(name,content){const url=URL.createObjectURL(new Blob([content],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 async function backup(){
  const items={};keys().forEach(k=>{const raw=localStorage.getItem(k);try{items[k]=JSON.parse(raw)}catch(e){items[k]=raw}});
- let reas=null;
- if(window.NYACore){await NYACore.ready;reas=await NYACore.exportAll()}
+ let reas=null,reasError='';
+ try{if(window.NYACore){await NYACore.ready;reas=await NYACore.exportAll()}}catch(error){reasError=error.message||'No se pudo leer IndexedDB'}
  const packet={app:'NyA',format:'nya-local-backup',version:2,createdAt:new Date().toISOString(),origin:location.origin,items,reas};
  download('NyA_Respaldo_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(packet,null,2));
  const reasCount=reas?Object.values(reas.data).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0):0;
- $('status').textContent='Respaldo creado: '+Object.keys(items).length+' clave(s) NyA y '+reasCount+' registro(s) REAS.';scan();
+ $('status').textContent='Respaldo creado: '+Object.keys(items).length+' clave(s) NyA y '+reasCount+' registro(s) REAS.'+(reasError?' · REAS no incluido: '+reasError:'');scan();
 }
 function previewFile(){
  const f=$('file').files[0];selected=null;backupData=null;$('restoreOptions').hidden=true;
