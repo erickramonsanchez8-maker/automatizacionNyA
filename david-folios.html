@@ -309,6 +309,7 @@ function saveRecord(event){
  var record={id:id||('david-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),date:date,folio:folio,total:round2(total),base:calc.base,tax:calc.tax,notes:notes,createdAt:previous?previous.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
  if(id){records=records.map(function(r){return r.id===id?record:r})}else{records.push(record)}
  if(!persist())return;
+ if(window.NYAReasBridge)window.NYAReasBridge.capture({clientId:'david',module:'folios',recordId:record.id,title:'Revisar folio '+record.folio+' · David Quintero',payload:{date:record.date,folio:record.folio,total:record.total,base:record.base,tax:record.tax}}).catch(function(e){console.warn('REAS bridge:',e)});
  render();resetForm();notify(id?'Folio actualizado correctamente.':'Folio guardado correctamente.');
 }
 function editRecord(id){
@@ -493,5 +494,6 @@ load();resetForm();render();
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
+<script src="./core/store.js"></script><script src="./core/bridge.js"></script>
 </body>
 </html>

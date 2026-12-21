@@ -94,7 +94,9 @@
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         payload: input.payload || {},
-        createdBy: input.createdBy || "owner"
+        createdBy: input.createdBy || "owner",
+        assignedAgent: input.assignedAgent || "director",
+        source: input.source || null
       };
       await this.put("jobs", job);
       await this.audit("job.created", { jobId: job.id, title: job.title });
@@ -103,7 +105,7 @@
     async updateJob(id, patch) {
       const job = await this.get("jobs", id);
       if (!job) throw new Error("No existe ese trabajo.");
-      const allowed = ["title", "clientId", "kind", "status", "payload", "result", "error"];
+      const allowed = ["title", "clientId", "kind", "status", "payload", "result", "error", "assignedAgent", "source"];
       allowed.forEach(k => { if (Object.prototype.hasOwnProperty.call(patch, k)) job[k] = patch[k]; });
       job.updatedAt = new Date().toISOString();
       await this.put("jobs", job);
@@ -161,6 +163,32 @@
         return { migrated: false, reason: "migration-error", error: String(error.message || error) };
       }
     },
+    async exportAll() {
+      const data = {};
+      for (const store of STORES) data[store] = await this.all(store);
+      return { app: "NyA-REAS", format: "nya-reas-backup", version: 1, exportedAt: new Date().toISOString(), data };
+    },
+    async restoreAll(packet, replace) {
+      if (!packet || packet.app !== "NyA-REAS" || packet.format !== "nya-reas-backup" || !packet.data) throw new Error("El respaldo REAS no tiene un formato válido.");
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORES, "readwrite");
+        try {
+          STORES.forEach(name => {
+            const store = transaction.objectStore(name);
+            if (replace) store.clear();
+            const rows = Array.isArray(packet.data[name]) ? packet.data[name] : [];
+            rows.forEach(row => store.put(row));
+          });
+        } catch (error) { transaction.abort(); reject(error); return; }
+        transaction.oncomplete = async () => {
+          try { await this.audit("backup.restored", { replace: !!replace }); resolve(true); }
+          catch (error) { reject(error); }
+        };
+        transaction.onerror = () => reject(transaction.error || new Error("No se pudo restaurar la base REAS."));
+        transaction.onabort = () => reject(transaction.error || new Error("La restauración REAS fue cancelada."));
+      });
+    },
     async snapshot() {
       const [jobs, approvals, audit] = await Promise.all([this.all("jobs"), this.all("approvals"), this.all("audit")]);
       return {
@@ -169,7 +197,9 @@
         audit: audit.slice(-100).reverse(),
         counts: {
           jobs: jobs.length,
-          active: jobs.filter(x => !["completed", "rejected", "error"].includes(x.status)).length,
+          received: jobs.filter(x => x.status === "received").length,
+          active: jobs.filter(x => x.status === "in_progress").length,
+          completed: jobs.filter(x => x.status === "completed").length,
           pendingApprovals: approvals.filter(x => x.status === "pending").length,
           errors: jobs.filter(x => x.status === "error").length
         }

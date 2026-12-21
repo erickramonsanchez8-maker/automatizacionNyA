@@ -64,6 +64,28 @@
  <div class="sectionhead"><b>D</b><h2>Mercancías</h2></div><div id="goods"></div><div class="actions noPrint"><button class="btn" id="addGood">+ Agregar mercancía</button></div>
  <div class="grid" style="margin-top:14px"><div class="field"><label>Peso bruto total</label><input data-field="goodsTotals.0" placeholder="Pendiente"></div><div class="field"><label>Unidad de peso</label><input data-field="goodsTotals.1" placeholder="Pendiente"></div><div class="field"><label>Peso neto total</label><input data-field="goodsTotals.2" placeholder="Pendiente"></div><div class="field"><label>Cargo por tasación</label><input data-field="goodsTotals.3" placeholder="Pendiente"></div><div class="field"><label>Lógica inversa</label><input data-field="goodsTotals.4" placeholder="Pendiente"></div><div class="field"><label>Clave STCC</label><input data-field="goodsTotals.5" placeholder="Pendiente"></div><div class="field"><label>Dimensiones</label><input data-field="goodsTotals.6" placeholder="Pendiente"></div><div class="field"><label>Valor mercancía</label><input data-field="goodsTotals.7" placeholder="Pendiente"></div><div class="field"><label>Moneda</label><input data-field="goodsTotals.8" placeholder="Pendiente"></div><div class="field"><label>UUID Comercio exterior</label><input data-field="goodsTotals.9" placeholder="Pendiente"></div><div class="field"><label>Tipo de materia</label><input data-field="goodsTotals.10" placeholder="Pendiente"></div><div class="field"><label>Tipo de documento aduanero</label><input data-field="goodsTotals.11" placeholder="Pendiente"></div><div class="field"><label>Número de pedimento</label><input data-field="goodsTotals.12" placeholder="Pendiente"></div><div class="field"><label>Id documento aduanero</label><input data-field="goodsTotals.13" placeholder="Pendiente"></div><div class="field"><label>RFC importador</label><input data-field="goodsTotals.14" placeholder="Pendiente"></div></div>
 </section>
+<section class="card noPrint" id="usualVehicleProfile">
+ <div class="top"><div class="sectionhead"><b>E0</b><h2>Unidad habitual · Transportes La Catedral</h2></div><span class="pill pending" id="vehicleProfileStatus">Referencia inicial · folio 49</span></div>
+ <p class="hint">Configuración precargada a partir de la factura folio 49. Revisa los datos contra la tarjeta de circulación y los documentos vigentes. Se conserva localmente en este navegador.</p>
+ <div class="grid">
+  <div class="field"><label>Permiso SCT</label><input data-profile="permitType" value="TPAF01"></div>
+  <div class="field"><label>Número de permiso SCT</label><input data-profile="permitNumber" value="1431bamr150620260210010000"></div>
+  <div class="field"><label>Configuración vehicular</label><input data-profile="configuration" value="T2S1"></div>
+  <div class="field"><label>Placa del tractocamión</label><input data-profile="tractorPlate" value="05BN9G"></div>
+  <div class="field"><label>Año modelo</label><input data-profile="year" value="2013"></div>
+  <div class="field"><label>Peso bruto vehicular (revisar unidad)</label><input data-profile="grossWeight" value="9.00"></div>
+  <div class="field"><label>Aseguradora</label><input data-profile="insurer" value="Quálitas"></div>
+  <div class="field"><label>Póliza de responsabilidad civil</label><input data-profile="policy" value="3191013941"></div>
+  <div class="field"><label>Tipo / clave de remolque</label><input data-profile="trailerType" value="CTR004"></div>
+  <div class="field"><label>Placa del remolque</label><input data-profile="trailerPlate" value="09BN9G"></div>
+ </div>
+ <div class="actions" style="margin-top:12px">
+  <button class="btn" id="saveVehicleProfile" type="button">Guardar unidad habitual</button>
+  <button class="btn primary" id="applyVehicleProfile" type="button">Aplicar a esta ficha</button>
+  <span class="status" id="vehicleProfileMessage" role="status" aria-live="polite">Los datos se aplican solo a campos vacíos; no sobrescriben correcciones.</span>
+ </div>
+ <div class="notice warning" style="margin-top:10px">El peso bruto vehicular 9.00 se recuperó de la factura de ejemplo y su unidad no está confirmada. Verifícalo antes de usarlo. El operador no se precarga porque no se ha confirmado que sea siempre el mismo.</div>
+</section>
 <section class="card">
  <div class="sectionhead"><b>E</b><h2>Medio de transporte</h2></div>
  <div class="grid"><div class="field"><label>Permiso SCT</label><input data-field="vehicle.0" placeholder="Pendiente"></div><div class="field"><label>Número de Permiso SCT</label><input data-field="vehicle.1" placeholder="Pendiente"></div><div class="field"><label>Configuración vehicular / Tipo de remolque</label><input data-field="vehicle.2" placeholder="Pendiente"></div><div class="field"><label>Placa</label><input data-field="vehicle.3" placeholder="Pendiente"></div><div class="field"><label>Año</label><input data-field="vehicle.4" placeholder="Pendiente"></div><div class="field"><label>Peso bruto vehicular</label><input data-field="vehicle.5" placeholder="Pendiente"></div><div class="field"><label>Aseguradora responsabilidad civil</label><input data-field="vehicle.6" placeholder="Pendiente"></div><div class="field"><label>Póliza responsabilidad civil</label><input data-field="vehicle.7" placeholder="Pendiente"></div><div class="field"><label>Aseguradora medio ambiente</label><input data-field="vehicle.8" placeholder="Pendiente"></div><div class="field"><label>Póliza medio ambiente</label><input data-field="vehicle.9" placeholder="Pendiente"></div><div class="field"><label>Aseguradora de carga</label><input data-field="vehicle.10" placeholder="Pendiente"></div><div class="field"><label>Póliza de carga</label><input data-field="vehicle.11" placeholder="Pendiente"></div><div class="field"><label>Prima de seguro</label><input data-field="vehicle.12" placeholder="Pendiente"></div><div class="field"><label>Tipo de remolque</label><input data-field="vehicle.13" placeholder="Pendiente"></div><div class="field"><label>Placa de remolque</label><input data-field="vehicle.14" placeholder="Pendiente"></div><div class="field"><label>Cantidad transportada</label><input data-field="vehicle.15" placeholder="Pendiente"></div><div class="field"><label>Id origen</label><input data-field="vehicle.16" placeholder="Pendiente"></div><div class="field"><label>Id destino</label><input data-field="vehicle.17" placeholder="Pendiente"></div><div class="field"><label>Claves de transporte</label><input data-field="vehicle.18" placeholder="Pendiente"></div><div class="field"><label>Clave unidad de transporte</label><input data-field="vehicle.19" placeholder="Pendiente"></div><div class="field"><label>Peso bruto</label><input data-field="vehicle.20" placeholder="Pendiente"></div><div class="field"><label>Peso neto</label><input data-field="vehicle.21" placeholder="Pendiente"></div><div class="field"><label>Peso tara</label><input data-field="vehicle.22" placeholder="Pendiente"></div><div class="field"><label>Número de piezas</label><input data-field="vehicle.23" placeholder="Pendiente"></div></div>
@@ -269,7 +291,9 @@ function analyzeRequest(){
  const qty=all([/\b(?:cantidad|son|llevamos|van|transportamos)?\s*(\d+(?:[.,]\d+)?)\s*(toneladas?|ton|kgs?|kilogramos?|kilos?|piezas?|cajas?|tarimas?|bultos?|pallets?)\b/i]);
  const weights=all([/\b(?:peso(?:\s+bruto|\s+neto|\s+total)?|pesan)\s*(?:es|de|:)?\s*(\d+(?:[.,]\d+)?)\s*(kg|kgs|kilogramos|kilos|toneladas?|ton)\b/i]);
  const distances=all([/\b(?:distancia|recorrido|kilometraje)\s*(?:total)?\s*(?:es|de|:)?\s*(\d+(?:[.,]\d+)?)\s*(km|kil[oó]metros?)\b/i]);
- const plates=all([/\b(?:placas?|matr[ií]cula)(?:\s+(?:del|de la)\s+(?:cam[ií]on|tractocami[oó]n|veh[ií]culo))?\s*(?:son|es|:|n[uú]mero)?\s*([a-z]{2,3}[- ]?\d{2,4}[- ]?[a-z0-9]{0,3})\b/i]);
+  const tractorPlates=all([/\b(?:placa|matr[ií]cula)\s+(?:del\s+)?(?:tractocami[oó]n|tracto|cami[oó]n)\s*(?:es|:|n[uú]mero)?\s*([a-z0-9-]{5,10})\b/i]);
+  const trailerPlates=all([/\b(?:placa|matr[ií]cula)\s+(?:del\s+)?(?:remolque|semirremolque)\s*(?:es|:|n[uú]mero)?\s*([a-z0-9-]{5,10})\b/i]);
+  const plates=all([/\b(?:placas?|matr[ií]cula)(?:\s+(?:del|de la)\s+(?:cam[ií]on|tractocami[oó]n|veh[ií]culo|remolque))?\s*(?:son|es|:|n[uú]mero)?\s*([a-z]{2,3}[- ]?\d{2,4}[- ]?[a-z0-9]{0,3})\b/i]);
  const drivers=all([/\b(?:operador|chofer|conductor)\s*(?:es|:|se llama)?\s+([a-záéíóúñ][a-záéíóúñ .'-]{3,55})/i]);
  const licenses=all([/\b(?:licencia(?: federal)?)(?:\s+(?:del operador|del chofer))?\s*(?:n[uú]mero|no\.?|:)?\s*([a-z0-9-]{5,})/i]);
  const dates=all([/\b(?:fecha(?: de carga| de entrega| de salida| del traslado| de emisi[oó]n)?|programado para|cargar el|entregar el)\s*(?:es|:|para|el)?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b/i]);
@@ -295,8 +319,17 @@ function analyzeRequest(){
  }else if(weights.length>1)findings.push('Se detectaron varias referencias de peso. Distingue peso bruto, neto y total antes de capturar.');
  if(distances.length===1)add('porte.5',distances[0].value.replace(',','.'),'Distancia indicada explícitamente en kilómetros. Confirma que sea la suma del recorrido.', 'Alta',distances[0].line);
  if(distances.length>1&&unique(distances).length>1)conflicts.push('Se encontraron varias distancias: '+distances.map(x=>x.value).join(', ')+'. Confirma el kilometraje total del traslado.');
- if(plates.length===1)add('vehicle.3',plates[0].value.toUpperCase(),'Posible placa del vehículo. Confirma contra tarjeta de circulación.', 'Media',plates[0].line);
- if(plates.length>1&&unique(plates).length>1)conflicts.push('Se detectaron varias placas. Identifica tractocamión y remolques por separado.');
+  if(tractorPlates.length===1)add('vehicle.3',tractorPlates[0].value.toUpperCase(),'Placa etiquetada expresamente como tractocamión. Confirma contra tarjeta de circulación.', 'Alta',tractorPlates[0].line);
+  if(trailerPlates.length===1)add('vehicle.14',trailerPlates[0].value.toUpperCase(),'Placa etiquetada expresamente como remolque. Confirma contra tarjeta de circulación.', 'Alta',trailerPlates[0].line);
+  if(tractorPlates.length>1&&unique(tractorPlates).length>1)conflicts.push('Se detectaron varias placas posibles para el tractocamión.');
+  if(trailerPlates.length>1&&unique(trailerPlates).length>1)conflicts.push('Se detectaron varias placas posibles para el remolque.');
+  if(!tractorPlates.length&&!trailerPlates.length&&plates.length===1){
+   const known=window.NYACatedralProfile?.classifyPlate(plates[0].value);
+   if(known==='tractor')add('vehicle.3',plates[0].value.toUpperCase(),'La placa coincide con el tractocamión habitual. Confirma que siga asignado a este viaje.', 'Media',plates[0].line);
+   else if(known==='trailer')add('vehicle.14',plates[0].value.toUpperCase(),'La placa coincide con el remolque habitual. Confirma que siga asignado a este viaje.', 'Media',plates[0].line);
+   else conflicts.push('Se detectó la placa '+plates[0].value+', pero no se especifica si corresponde al tractocamión o al remolque. Confirma el tipo de unidad.');
+  }
+  if(plates.length>1&&unique(plates).length>1&&tractorPlates.length+trailerPlates.length<2)conflicts.push('Se detectaron varias placas. Identifica cuál corresponde al tractocamión y cuál al remolque.');
  if(drivers.length===1)add('figure.name',drivers[0].value,'Nombre asociado a operador/chofer. Confirma identidad y datos de la figura.', 'Media',drivers[0].line);
  if(licenses.length===1)add('figure.license',licenses[0].value,'Posible número de licencia. Confirma tipo, vigencia y titular.', 'Baja',licenses[0].line);
  if(dates.length===1){
@@ -366,5 +399,10 @@ audit();
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script>
+<script src="./core/catedral-profile.js"></script>
+<script src="./core/store.js"></script><script src="./core/bridge.js"></script>
+<script>
+(function(){const button=document.getElementById('save');if(!button)return;button.addEventListener('click',function(){try{const data=allValues(),filled=Object.values(data.fields||{}).filter(v=>String(v||'').trim()).length,goods=(data.goods||[]).length,locations=(data.locations||[]).length;if(window.NYAReasBridge)window.NYAReasBridge.capture({clientId:'catedral',module:'carta-porte',recordId:'draft-'+Date.now(),title:'Revisar ficha de Carta Porte · Transportes La Catedral',payload:{filledFields:filled,goods,locations,sourceFiles:(data.sources||[]).length}}).catch(e=>console.warn('REAS bridge:',e))}catch(e){console.warn('No se pudo registrar la ficha en REAS:',e)}},true)})();
 </script>
 </body></html>

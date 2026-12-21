@@ -128,7 +128,7 @@ function applyMapping(){
   return {id:'cesar-'+Date.now()+'-'+index,date,formaPago:String(col(row,'formaPago')??'').trim(),monedaPago:String(col(row,'monedaPago')??'').trim(),montoPago:number(col(row,'montoPago')),operacion:String(col(row,'operacion')??'').trim(),uuid,monedaDR:String(col(row,'monedaDR')??'').trim(),equivalencia:number(col(row,'equivalencia')),parcialidad:String(col(row,'parcialidad')??'').trim(),saldoAnterior,pagado,insoluto,rfc:String(col(row,'rfc')??'').trim().toUpperCase(),errors,sourceRow:headerRow+index+2};
  });
  renderResults();$('resultCard').hidden=false;
- try{localStorage.setItem(KEY,JSON.stringify(normalized));setStatus('Se validaron '+normalized.length+' relación(es). Los datos quedaron guardados localmente.')}catch(e){setStatus('Se validó el archivo, pero no se pudo guardar el historial local: '+e.message,true)}
+ try{localStorage.setItem(KEY,JSON.stringify(normalized));setStatus('Se validaron '+normalized.length+' relación(es). Los datos quedaron guardados localmente.');if(window.NYAReasBridge&&normalized.length){const first=normalized[0];window.NYAReasBridge.capture({clientId:'cesar',module:'complementos',recordId:first.id||('batch-'+Date.now()),title:'Revisar '+normalized.length+' complemento(s) de pago · César Valtierra',payload:{records:normalized.length,withAlerts:normalized.filter(r=>r.errors&&r.errors.length).length,sourceFile:$('file').files[0]?.name||''}}).catch(e=>console.warn('REAS bridge:',e))}}catch(e){setStatus('Se validó el archivo, pero no se pudo guardar el historial local: '+e.message,true)}
 }
 function renderResults(){
  $('resultRows').innerHTML=normalized.length?normalized.map(r=>'<tr><td>'+esc(r.date||'—')+'</td><td>'+esc(r.uuid||'—')+'</td><td>'+esc(r.rfc||'—')+'</td><td>'+esc(r.monedaDR||'—')+'</td><td>'+esc(r.parcialidad||'—')+'</td><td class="num">'+(r.saldoAnterior===null?'—':money(r.saldoAnterior))+'</td><td class="num">'+(r.pagado===null?'—':money(r.pagado))+'</td><td class="num">'+(r.insoluto===null?'—':money(r.insoluto))+'</td><td class="'+(r.errors.length?'bad':'good')+'">'+(r.errors.length?esc(r.errors.join(' · ')):'Listo para revisar')+'</td></tr>').join(''):'<tr><td colspan="9" class="empty">No se generaron relaciones de pago.</td></tr>';
@@ -176,4 +176,5 @@ function loadSaved(){try{saved=JSON.parse(localStorage.getItem(KEY)||'[]');if(Ar
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
+<script src="./core/store.js"></script><script src="./core/bridge.js"></script>
 </body></html>

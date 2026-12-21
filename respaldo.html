@@ -67,11 +67,14 @@ function scan(){
  $('keyCount').textContent=ks.length;$('dataSize').textContent=(bytes/1024).toFixed(1)+' KB';$('checkedAt').textContent=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
 }
 function download(name,content){const url=URL.createObjectURL(new Blob([content],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
-function backup(){
+async function backup(){
  const items={};keys().forEach(k=>{const raw=localStorage.getItem(k);try{items[k]=JSON.parse(raw)}catch(e){items[k]=raw}});
- const packet={app:'NyA',format:'nya-local-backup',version:1,createdAt:new Date().toISOString(),origin:location.origin,items};
+ let reas=null,reasError='';
+ try{if(window.NYACore){await NYACore.ready;reas=await NYACore.exportAll()}}catch(error){reasError=error.message||'No se pudo leer IndexedDB'}
+ const packet={app:'NyA',format:'nya-local-backup',version:2,createdAt:new Date().toISOString(),origin:location.origin,items,reas};
  download('NyA_Respaldo_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(packet,null,2));
- $('status').textContent='Respaldo creado con '+Object.keys(items).length+' clave(s).';scan();
+ const reasCount=reas?Object.values(reas.data).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0):0;
+ $('status').textContent='Respaldo creado: '+Object.keys(items).length+' clave(s) NyA y '+reasCount+' registro(s) REAS.'+(reasError?' · REAS no incluido: '+reasError:'');scan();
 }
 function previewFile(){
  const f=$('file').files[0];selected=null;backupData=null;$('restoreOptions').hidden=true;
@@ -83,7 +86,7 @@ function previewFile(){
    const names=Object.keys(obj.items).filter(k=>k.startsWith('nya_'));
    if(!names.length)throw Error('El respaldo no contiene datos de módulos NyA.');
    selected=f;backupData=obj;
-   $('preview').innerHTML='<strong>Respaldo válido</strong><br>Fecha: '+new Date(obj.createdAt||Date.now()).toLocaleString('es-MX')+'<br>Claves NyA incluidas: '+names.length+'<br>Contenido: '+names.map(k=>labels[k]||k).join(' · ');
+   $('preview').innerHTML='<strong>Respaldo válido</strong><br>Fecha: '+new Date(obj.createdAt||Date.now()).toLocaleString('es-MX')+'<br>Claves NyA incluidas: '+names.length+(obj.reas&&obj.reas.data?' · Respaldo REAS incluido':'')+'<br>Contenido: '+names.map(k=>labels[k]||k).join(' · ');
    $('restoreOptions').hidden=false;
   }catch(e){$('preview').textContent=e.message;$('restoreOptions').hidden=true}
  };reader.readAsText(f);
@@ -96,7 +99,7 @@ function merge(current,incoming){
  if(current&&incoming&&typeof current==='object'&&typeof incoming==='object'&&!Array.isArray(current)&&!Array.isArray(incoming))return {...current,...incoming};
  return incoming;
 }
-function restore(){
+async function restore(){
  if(!backupData)return;
  const mode=document.querySelector('input[name="mode"]:checked')?.value||'merge';
  if(!confirm(mode==='replace'?'Esto reemplazará todas las claves NyA existentes en este navegador. ¿Continuar?':'Esto fusionará el respaldo con los datos locales. ¿Continuar?'))return;
@@ -108,7 +111,9 @@ function restore(){
    if(mode==='merge'&&localStorage.getItem(k)!==null){let current;try{current=JSON.parse(localStorage.getItem(k))}catch(e){current=localStorage.getItem(k)}val=merge(current,val)}
    localStorage.setItem(k,typeof val==='string'?val:JSON.stringify(val));
   });
-  $('status').textContent='Restauración completada. '+ks.length+' clave(s) restaurada(s).';$('status').classList.remove('error');scan();
+  let reasRestored=0;
+  if(backupData.reas&&window.NYACore){await NYACore.ready;await NYACore.restoreAll(backupData.reas,mode==='replace');reasRestored=Object.values(backupData.reas.data||{}).reduce((n,a)=>n+(Array.isArray(a)?a.length:0),0)}
+  $('status').textContent='Restauración completada. '+ks.length+' clave(s) NyA y '+reasRestored+' registro(s) REAS.';$('status').classList.remove('error');scan();
  }catch(e){$('status').textContent='La restauración se interrumpió: '+e.message;$('status').classList.add('error')}
 }
 $('backup').addEventListener('click',backup);$('refresh').addEventListener('click',scan);$('file').addEventListener('change',previewFile);$('restore').addEventListener('click',restore);
@@ -117,4 +122,5 @@ scan();
 </script><script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
+<script src="./core/store.js"></script>
 </body></html>
