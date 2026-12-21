@@ -7,15 +7,15 @@ const htmlFiles = ["index.html","reas.html","tickets.html","carta-porte.html","c
 let errors = [];
 for (const file of htmlFiles) {
   const source = fs.readFileSync(path.join(root,file),"utf8");
-  const blocks = [...source.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+  const blocks = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   for (let i=0;i<blocks.length;i++) {
     const attrs=blocks[i][1], code=blocks[i][2];
-    if (/\\bsrc\\s*=/.test(attrs) || !code.trim()) continue;
-    if (/type\\s*=\\s*["']application\\/ld\\+json["']/i.test(attrs)) continue;
+    if (/\bsrc\s*=/.test(attrs) || !code.trim()) continue;
+    if (/type\s*=\s*["']application\/ld\+json["']/i.test(attrs)) continue;
     try { new vm.Script(code,{filename:file+"#inline-"+(i+1)}); }
     catch (error) { errors.push(file+" inline script "+(i+1)+": "+error.message); }
   }
-  for (const match of source.matchAll(/<(?:script|link)\\b[^>]*(?:src|href)=["']\\.\\/([^"']+)["'][^>]*>/gi)) {
+  for (const match of source.matchAll(/<(?:script|link)\b[^>]*(?:src|href)=["']\.\/([^"']+)["'][^>]*>/gi)) {
     const asset=match[1].split(/[?#]/)[0];
     if (!fs.existsSync(path.join(root,asset))) errors.push(file+" references missing asset: "+asset);
   }
@@ -31,5 +31,5 @@ for (const key of ["nya_tickets_diaz_v1","nya_tickets_tano_v1","nya_david_folios
 const reas=fs.readFileSync(path.join(root,"reas.html"),"utf8");
 if (!reas.includes("./core/bridge.js")) errors.push("REAS does not load the NyA bridge.");
 if (!reas.includes("NYAReasBridge.syncExisting")) errors.push("REAS does not synchronize existing module records.");
-if (errors.length) { console.error(errors.join("\\n")); process.exit(1); }
+if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 console.log("NyA × REAS validation passed: inline JavaScript syntax, local asset references, bridge keys, and REAS wiring.");
