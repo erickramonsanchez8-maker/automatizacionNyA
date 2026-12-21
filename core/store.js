@@ -47,9 +47,18 @@
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction(store, mode);
-      const request = action(transaction.objectStore(store));
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || transaction.error);
+      let result;
+      let request;
+      try {
+        request = action(transaction.objectStore(store));
+      } catch (error) {
+        reject(error);
+        return;
+      }
+      if (request) request.onsuccess = () => { result = request.result; };
+      if (request) request.onerror = () => reject(request.error || transaction.error);
+      transaction.oncomplete = () => resolve(result);
+      transaction.onerror = () => reject(transaction.error || new Error("Falló la transacción local."));
       transaction.onabort = () => reject(transaction.error || new Error("La operación local fue cancelada."));
     });
   }
