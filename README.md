@@ -49,3 +49,20 @@ GitHub Actions publica los cambios de la rama \`main\` en GitHub Pages. El flujo
 ## Seguridad del repositorio
 
 El código de este repositorio se publica en GitHub Pages. No agregues aquí XML, PDF, tickets, constancias fiscales, estados de cuenta ni documentos reales de clientes. Utiliza archivos sintéticos para las pruebas. Los documentos de ejemplo que ya estén almacenados en el repositorio deben revisarse antes de compartir públicamente el enlace.
+
+
+## REAS × NyA · Fase 1
+
+La rama `fase-1-reas-nya` incorpora el primer núcleo unificado:
+
+- `reas.html`: centro de control visual para el equipo REAS, trabajos, aprobaciones y actividad.
+- `core/store.js`: almacenamiento local IndexedDB con almacenes independientes para mundo, trabajos, aprobaciones, clientes, memoria y auditoría.
+- Migración inicial del mundo `reas.v1` desde `localStorage` a IndexedDB cuando existe en el mismo origen del sitio.
+- El panel `index.html` enlaza al nuevo centro de control.
+- El service worker precarga REAS y el núcleo local para uso PWA.
+
+### Alcance y límites de esta fase
+
+Esta fase registra trabajos y decisiones; **no ejecuta acciones en SAT ni CONTPAQi**. Los módulos contables existentes conservan por ahora sus propios registros en `localStorage`; la migración y conexión de esos módulos al núcleo común corresponde a la siguiente fase de integración. IndexedDB se limita al perfil/origen del navegador y debe respaldarse junto con los datos de cada módulo.
+
+Para probar la rama, abre `reas.html` desde un servidor local o desde GitHub Pages. No abras el archivo directamente con `file://`, porque el service worker y el almacenamiento PWA requieren un origen web.
