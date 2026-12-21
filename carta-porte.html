@@ -367,4 +367,8 @@ audit();
 <script>
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
+<script src="./core/store.js"></script><script src="./core/bridge.js"></script>
+<script>
+(function(){const button=document.getElementById('save');if(!button)return;button.addEventListener('click',function(){try{const data=allValues(),filled=Object.values(data.fields||{}).filter(v=>String(v||'').trim()).length,goods=(data.goods||[]).length,locations=(data.locations||[]).length;if(window.NYAReasBridge)window.NYAReasBridge.capture({clientId:'catedral',module:'carta-porte',recordId:'draft-'+Date.now(),title:'Revisar ficha de Carta Porte · Transportes La Catedral',payload:{filledFields:filled,goods,locations,sourceFiles:(data.sources||[]).length}}).catch(e=>console.warn('REAS bridge:',e))}catch(e){console.warn('No se pudo registrar la ficha en REAS:',e)}},true)})();
+</script>
 </body></html>
