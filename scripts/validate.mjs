@@ -20,7 +20,7 @@ for (const file of htmlFiles) {
     if (!fs.existsSync(path.join(root,asset))) errors.push(file+" references missing asset: "+asset);
   }
 }
-for (const file of ["core/store.js","core/bridge.js","sw.js"]) {
+for (const file of ["core/store.js","core/bridge.js","core/catedral-profile.js","sw.js"]) {
   try { new vm.Script(fs.readFileSync(path.join(root,file),"utf8"),{filename:file}); }
   catch(error){ errors.push(file+": "+error.message); }
 }
