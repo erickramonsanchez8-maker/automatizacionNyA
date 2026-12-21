@@ -1,7 +1,9 @@
-const CACHE_NAME = "nya-shell-v6";
+const CACHE_NAME = "nya-shell-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./reas.html",
+  "./core/store.js",
   "./excels-laura.html",
   "./tickets.html",
   "./carta-porte.html",
