@@ -82,3 +82,12 @@ La rama `reas-integracion-nya-v2` conecta el centro REAS con los módulos existe
 ### Límites de integración
 
 La sincronización es local al mismo navegador/origen y no sincroniza equipos. El directorio fiscal de Carta Porte no se importa como trabajo; se genera un trabajo al guardar/exportar la ficha. Excels Laura sigue siendo un procesador por lote y no se convierte automáticamente en un trabajo porque no conserva historial. La integración no inicia sesión ni captura dentro del SAT o CONTPAQi. La autorización humana sigue siendo obligatoria para cualquier operación sensible.
+
+
+### Perfil operativo habitual · Transportes La Catedral
+
+La Carta Porte incorpora un perfil local de unidad habitual basado en la factura de referencia folio 49. Incluye permiso SCT, configuración vehicular, placas separadas del tractocamión y remolque, año, aseguradora y póliza. El usuario puede revisar/editar el perfil, guardarlo en el navegador y aplicarlo a una ficha; solo completa campos vacíos y conserva cualquier dato ya capturado.
+
+El analizador distingue placas etiquetadas como tractocamión o remolque. Una placa sin tipo explícito solo se clasifica automáticamente si coincide con una de las placas habituales guardadas; en otro caso pide confirmación. El operador no se precarga porque no se confirmó que sea fijo. El peso bruto vehicular 9.00 de la factura de referencia queda señalado para verificar su unidad antes de utilizarlo.
+
+Este perfil se guarda en el almacenamiento local del navegador y no se sincroniza entre dispositivos. La configuración inicial debe cotejarse contra los documentos vigentes de la unidad antes de emitir una Carta Porte.
