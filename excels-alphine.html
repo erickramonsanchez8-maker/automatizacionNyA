@@ -28,7 +28,7 @@ main{max-width:1080px;margin:28px auto;padding:0 20px 60px}.card{background:#fff
 <script>
 const $=id=>document.getElementById(id);let selected=[],records=[],nameTypes=new Map(),headersByFile=[];
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const legal=/(^| )(s a( de c v)?|s de r l|s c|a c|s a s|s a p i|s p r|i a p|s n c)( |$)/;
+const legal=/(^| )(s a( de c v)?|sa( de cv)?|s de r l( de c v)?|s de rl( de cv)?|s c|sc|a c|ac|s a s|sas|s a p i|sapi|s p r|spr|i a p|iap|s n c|snc)( |$)/;
 const orgWords=/\b(empresa|corporativo|grupo|comercializadora|constructora|servicios|industria|industrial|instituto|universidad|municipio|asociacion|fundacion|cooperativa)\b/i;
 function classify(name){const s=String(name||'').trim(),n=norm(s);if(legal.test(n))return{type:'moral',confidence:'Alta'};if(orgWords.test(s))return{type:'moral',confidence:'Media'};const parts=s.split(/\s+/).filter(Boolean);if(parts.length>=2&&parts.length<=6&&!/\d/.test(s))return{type:'fisica',confidence:'Media'};return{type:'fisica',confidence:'Revisar'};}
 function findHeader(rows){for(let i=0;i<Math.min(rows.length,35);i++){const r=rows[i]||[];const ix=r.findIndex(v=>/(nombre|razon social|beneficiario|proveedor|cliente|contribuyente|receptor|emisor)/.test(norm(v)));if(ix>=0&&r.filter(v=>String(v??'').trim()).length>=2)return{row:i,index:ix};}return null;}
