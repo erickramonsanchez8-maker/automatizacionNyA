@@ -23,7 +23,7 @@ main{max-width:1080px;margin:28px auto;padding:0 20px 60px}.card{background:#fff
 <p class="foot">Se genera un archivo consolidado por tipo, incluyendo una columna con el archivo y la hoja de origen. Se mantienen los encabezados y las columnas originales.</p>
 </section>
 <section class="card hidden" id="review"><div class="step"><span class="num">03</span><h2>Revisión de nombres</h2></div><p class="hint">Cambia la clasificación cuando conozcas la naturaleza del contribuyente. Los cambios se reflejan en los totales y en los archivos descargables.</p><div class="tablewrap"><table><thead><tr><th>Concepto analizado</th><th>Archivo</th><th>Tipo sugerido</th><th>Confianza</th></tr></thead><tbody id="reviewRows"></tbody></table></div><p class="foot">Se muestran hasta 250 nombres distintos para revisión. Los nombres repetidos comparten la misma corrección dentro de este lote.</p></section>
-<section class="card"><div class="step"><span class="num">i</span><h2>Cómo clasifica Alphine</h2></div><p class="hint" style="margin-bottom:0">Identifica indicios de persona moral como S.A. de C.V., S. de R.L., S.C., A.C., S.A.S., S.A.P.I., S.C. y otras formas societarias. Los nombres personales se proponen como persona física. Los casos ambiguos se marcan para revisión. La clasificación por nombre es una estimación: confirma la constancia fiscal o el RFC antes de usarla para una decisión tributaria.</p></section>
+<section class="card"><div class="step"><span class="num">i</span><h2>Cómo clasifica Alphine</h2></div><p class="hint" style="margin-bottom:0">Identifica indicios de persona moral como S.A. de C.V., S. de R.L., S.C., A.C., S.A.S., S.A.P.I., S.C. y otras formas societarias. Solo se proponen como personas físicas los conceptos con estructura de nombre humano y nombre propio identificable al inicio. Todo concepto que no sea claramente un nombre de persona se clasifica como moral; nunca se cuenta como física por descarte. La clasificación por nombre es una estimación: confirma la constancia fiscal o el RFC antes de usarla para una decisión tributaria.</p></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);let selected=[],records=[],nameTypes=new Map(),headersByFile=[];
@@ -33,13 +33,18 @@ const orgWords=/\b(GRUPO|CORPORATIVO|COMERCIALIZADORA|CONSTRUCTORA|SERVICIOS|IND
 const humanTitles=/\b(MARIA|JOSE|JUAN|JESUS|MIGUEL|LUIS|CARLOS|JORGE|PEDRO|FRANCISCO|ANTONIO|ALEJANDRO|FERNANDO|MANUEL|RICARDO|ROBERTO|RAFAEL|MARTIN|ARTURO|EDUARDO|DANIEL|OSCAR|SERGIO|ALBERTO|ENRIQUE|GABRIEL|DAVID|ANA|LAURA|GUADALUPE|LETICIA|PATRICIA|ELENA|ROSA|MARTA|CLAUDIA|ADRIANA|VERONICA|SANDRA|DIANA|KARLA|MONICA|NORMA|SILVIA|TERESA|YOLANDA|REBECA|BEATRIZ|SOFIA|CARMEN|ANGELICA|ALEJANDRA|IVAN|ERICK|RAMON|HECTOR|JULIO|EMILIO|RAUL|ALFONSO|ALFREDO|IGNACIO|SALVADOR|ESTEBAN|GUSTAVO|MARIO|RUBEN|FELIPE|ANDRES|OSVALDO|JOAQUIN|MATIAS|DIEGO|PABLO|BRIAN|KEVIN|ABRAHAM|ADAN|NOE|ISRAEL|JAIME|GERARDO|CESAR|CRISTIAN|CRISTINA|KAREN|LILIANA|IRMA|SOCORRO|BERTHA|OLGA|ESPERANZA|ARACELI|MAYRA|NANCY|VANESSA|MELISSA|XIMENA|VALERIA|PAOLA|FERNANDA)\b/;
 function classify(name){
  const n=norm(name),parts=n.split(/\s+/).filter(Boolean);
- if(!n)return{type:'moral',confidence:'Media'};
+ if(!n)return{type:'revisar',confidence:'Baja'};
+ // Primero descartamos razones sociales, entidades y conceptos que nunca son nombres de persona.
  if(legal.test(n)||orgWords.test(n))return{type:'moral',confidence:'Alta'};
- const accounting=/\b(NOMINA|NOMINAS|PAGO|PAGOS|DEVOLUCION|TESORERIA|IMSS|MES|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE|ENERO|FEBRERO|MARZO|ABRIL|MAYO|SALARIO|ABONO|FLETE|VARIOS|SEMANA|SEM|CFDI|SIN COMPROBANTE|COMPRA VENTA|REVISION FISCAL)\b/;
+ const accounting=/\b(NOMINA|NOMINAS|PAGO|PAGOS|DEVOLUCION|TESORERIA|IMSS|MES|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE|ENERO|FEBRERO|MARZO|ABRIL|MAYO|SALARIO|ABONO|FLETE|VARIOS|SEMANA|SEM|CFDI|SIN COMPROBANTE|COMPRA VENTA|REVISION FISCAL|PROVEEDOR|CLIENTE|TRANSFERENCIA|DEPOSITO|GASTOS|VIATICOS|HONORARIOS|RENTA|SERVICIO|SERVICIOS)\b/;
  if(accounting.test(n))return{type:'moral',confidence:'Alta'};
+ // Solo es persona física si tiene estructura de nombre humano: nombre propio reconocido al inicio
+ // y al menos un apellido/segundo nombre. Ya no se acepta cualquier texto de 3-4 palabras.
  const alpha=parts.length>=2&&parts.length<=5&&parts.every(x=>/^[A-Z]+$/.test(x));
- if(alpha&&humanTitles.test(n))return{type:'fisica',confidence:'Media'};
- if(alpha&&parts.length>=3&&parts.length<=4)return{type:'fisica',confidence:'Media'};
+ const firstName=parts[0]||'';
+ const recognizedFirstName=humanTitles.test(firstName);
+ if(alpha&&recognizedFirstName)return{type:'fisica',confidence:'Alta'};
+ // Regla solicitada: si el concepto no es claramente un nombre de persona, nunca se cuenta como física.
  return{type:'moral',confidence:'Media'};
 }
 function findHeader(rows){for(let i=0;i<Math.min(rows.length,60);i++){const r=rows[i]||[],h=r.map(v=>norm(v));const ix=h.findIndex(v=>v==='CONCEPTO'||v.includes('CONCEPTO'));if(ix>=0&&h.some(v=>v==='FECHA')&&h.some(v=>v==='TIPO')&&h.some(v=>v.includes('NUMERO')))return{row:i,index:ix,kind:'concepto'};}for(let i=0;i<Math.min(rows.length,60);i++){const r=rows[i]||[],h=r.map(v=>norm(v));const ix=h.findIndex(v=>/(RAZON SOCIAL|NOMBRE|BENEFICIARIO|PROVEEDOR|CLIENTE|CONTRIBUYENTE|RECEPTOR|EMISOR)/.test(v));if(ix>=0&&r.filter(v=>String(v??'').trim()).length>=2)return{row:i,index:ix,kind:'nombre'};}return null;}
