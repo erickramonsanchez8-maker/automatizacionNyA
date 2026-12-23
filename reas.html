@@ -44,6 +44,16 @@ form{gap:10px}.foot{color:#8395b1;line-height:1.65}
 @media(max-width:520px){.shell{padding:12px}.top{padding:13px}.intro h1{font-size:34px}.panel{padding:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat b{font-size:29px}.world canvas{height:250px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
+
+.work-tools{display:grid;grid-template-columns:minmax(0,1fr) 175px;gap:9px;margin:12px 0}
+.job-card{padding:14px}.job-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.job-state{font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:850;padding:4px 8px;border-radius:99px;background:#24334a;color:#bfd0eb;border:1px solid #405474;white-space:nowrap}
+.state-received{color:#b9d0ff;background:#1b2c4c;border-color:#3a5684}.state-in_progress{color:#8ce9d0;background:#12372f;border-color:#286a5b}.state-completed{color:#9be7b0;background:#163528;border-color:#326a4d}.state-error{color:#ffb3bd;background:#3a202d;border-color:#75404f}
+#agents .agent{position:relative;overflow:hidden}#agents .agent:after{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:currentColor;opacity:.55}
+#agents .agent:nth-child(1){color:#ffad91}#agents .agent:nth-child(2){color:#86e0c8}#agents .agent:nth-child(3){color:#aab7ff}#agents .agent:nth-child(4){color:#f5cb75}#agents .agent:nth-child(5){color:#e5a4e8}#agents .agent:nth-child(6){color:#83c9f3}#agents .agent:nth-child(7){color:#ffb2a5}#agents .agent b{color:#f4f7ff}
+#jobsList .item small,#approvalsList .item small{display:block;line-height:1.55}
+@media(max-width:560px){.work-tools{grid-template-columns:1fr}.job-head{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 <body><div class="shell">
@@ -65,7 +75,7 @@ form{gap:10px}.foot{color:#8395b1;line-height:1.65}
 </div></section></div>
 <div class="split">
 <section class="panel"><h2>Registrar trabajo</h2><p class="muted" style="font-size:12px;margin-top:-5px">Fase 1: registro y seguimiento. Aún no ejecuta acciones fiscales.</p>
-<form id="jobForm"><input id="jobTitle" required maxlength="140" placeholder="Ej. Revisar tickets del día"><select id="jobClient"><option value="general">General</option><option value="diaz">Díaz Camacho</option><option value="tano">Tano Guerrero</option><option value="catedral">Transportes La Catedral</option><option value="cesar">César Valtierra</option><option value="david">David Quintero</option></select><button class="btn primary" type="submit">Crear trabajo local</button></form><div class="list" id="jobsList" style="margin-top:12px"></div></section>
+<form id="jobForm"><input id="jobTitle" required maxlength="140" placeholder="Ej. Revisar tickets del día"><select id="jobClient"><option value="general">General</option><option value="diaz">Díaz Camacho</option><option value="tano">Tano Guerrero</option><option value="catedral">Transportes La Catedral</option><option value="cesar">César Valtierra</option><option value="david">David Quintero</option></select><button class="btn primary" type="submit">Crear trabajo local</button></form><div class="work-tools"><input id="jobSearch" type="search" placeholder="Buscar trabajo o cliente…" aria-label="Buscar trabajo o cliente"><select id="jobFilter" aria-label="Filtrar trabajos"><option value="all">Todos los estados</option><option value="received">Recibidos</option><option value="in_progress">En proceso</option><option value="completed">Completados</option><option value="error">Con error</option></select></div><div class="list" id="jobsList" style="margin-top:12px"></div></section>
 <section class="panel"><h2>Centro de aprobaciones</h2><p class="muted" style="font-size:12px;margin-top:-5px">Las aprobaciones quedan registradas. Autorizar aquí no ejecuta operaciones externas.</p><form id="approvalForm" style="margin:10px 0 12px"><input id="approvalTitle" required maxlength="140" placeholder="Acción que requiere autorización"><select id="approvalClient"><option value="general">General</option><option value="diaz">Díaz Camacho</option><option value="tano">Tano Guerrero</option><option value="catedral">Transportes La Catedral</option><option value="cesar">César Valtierra</option><option value="david">David Quintero</option></select><input id="approvalDetail" maxlength="500" placeholder="Detalle y alcance de la propuesta" style="grid-column:1/-1"><button class="btn primary" type="submit">Registrar para aprobación</button></form><div class="list" id="approvalsList"></div></section>
 </div>
 <section class="panel" style="margin-top:16px"><h2>Actividad reciente</h2><div class="list" id="auditList"></div></section>
@@ -82,14 +92,15 @@ const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 async function render(){
  const snap=await NYACore.snapshot();
  $("jobsCount").textContent=snap.counts.jobs;$("activeCount").textContent=snap.counts.active;$("approvalCount").textContent=snap.counts.pendingApprovals;$("errorCount").textContent=snap.counts.errors;
- const jobs=snap.jobs.slice().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,8);
- $("jobsList").innerHTML=jobs.length?jobs.map(j=>'<article class="item"><b>'+esc(j.title)+'</b><small>'+esc(labels[j.clientId]||j.clientId)+' · '+esc(status[j.status]||j.status)+' · '+new Date(j.createdAt).toLocaleString("es-MX")+'</small></article>').join(""):'<div class="empty">Todavía no hay trabajos. Registra el primero arriba.</div>';
+ const q=(document.getElementById("jobSearch")?.value||"").trim().toLowerCase();const filter=document.getElementById("jobFilter")?.value||"all";const jobs=snap.jobs.filter(j=>(filter==="all"||j.status===filter)&&(!q||(j.title+" "+(labels[j.clientId]||j.clientId)).toLowerCase().includes(q))).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,12);
+ $("jobsList").innerHTML=jobs.length?jobs.map(j=>'<article class="item job-card"><div class="job-head"><b>'+esc(j.title)+'</b><span class="job-state state-'+esc(j.status)+'">'+esc(status[j.status]||j.status)+'</span></div><small>'+esc(labels[j.clientId]||j.clientId)+' · '+new Date(j.createdAt).toLocaleString("es-MX")+'</small><div class="actions job-actions">'+(j.status==="received"?'<button class="btn good" data-job-status="in_progress" data-id="'+esc(j.id)+'">Iniciar</button>':'')+(j.status==="received"||j.status==="in_progress"?'<button class="btn good" data-job-status="completed" data-id="'+esc(j.id)+'">Completar</button>':'')+(j.status!=="completed"&&j.status!=="error"?'<button class="btn bad" data-job-status="error" data-id="'+esc(j.id)+'">Marcar error</button>':'')+'</div></article>').join(""):'<div class="empty">Todavía no hay trabajos. Registra el primero arriba.</div>';
  const pending=snap.approvals.filter(a=>a.status==="pending");
  $("approvalsList").innerHTML=pending.length?pending.map(a=>'<article class="item"><b>'+esc(a.title)+'</b><small>'+esc(labels[a.clientId]||a.clientId)+' · '+esc(a.detail)+'</small><div class="actions"><button class="btn good" data-review="approved" data-id="'+esc(a.id)+'">Aprobar propuesta</button><button class="btn bad" data-review="rejected" data-id="'+esc(a.id)+'">Rechazar</button></div></article>').join(""):'<div class="empty">No hay propuestas pendientes de aprobación.</div>';
  $("auditList").innerHTML=snap.audit.length?snap.audit.slice(0,8).map(a=>'<article class="item"><b>'+esc(a.type)+'</b><small>'+new Date(a.at).toLocaleString("es-MX")+'</small></article>').join(""):'<div class="empty">La bitácora aparecerá aquí cuando haya actividad.</div>';
 }
 $("jobForm").addEventListener("submit",async e=>{e.preventDefault();try{await NYACore.createJob({title:$("jobTitle").value,clientId:$("jobClient").value,kind:"manual"});$("jobTitle").value="";await render()}catch(err){alert("No se pudo guardar: "+err.message)}});
 $("approvalForm").addEventListener("submit",async e=>{e.preventDefault();try{await NYACore.requestApproval({title:$("approvalTitle").value,clientId:$("approvalClient").value,detail:$("approvalDetail").value});$("approvalTitle").value="";$("approvalDetail").value="";await render()}catch(err){alert("No se pudo registrar: "+err.message)}});
+$("jobsList").addEventListener("click",async e=>{const b=e.target.closest("[data-job-status]");if(!b)return;try{await NYACore.updateJob(b.dataset.id,{status:b.dataset.jobStatus});await render()}catch(err){alert("No se pudo actualizar el trabajo: "+err.message)}});$("jobSearch").addEventListener("input",()=>render());$("jobFilter").addEventListener("change",()=>render());
 $("approvalsList").addEventListener("click",async e=>{const b=e.target.closest("[data-review]");if(!b)return;try{await NYACore.reviewApproval(b.dataset.id,b.dataset.review,"owner");await render()}catch(err){alert(err.message)}});
 function drawWorld(){
  const c=$("world"),x=c.getContext("2d"),w=c.width,h=c.height;
@@ -106,5 +117,14 @@ async function init(){
 }
 init();
 })();
+</script>
+
+<script>
+(()=>{const canvas=document.getElementById("world");if(!canvas)return;const ctx=canvas.getContext("2d"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const nodes=[{x:.5,y:.49,c:"#ff9d7e",t:"OPS"},{x:.27,y:.29,c:"#86e0c8",t:"REC"},{x:.73,y:.29,c:"#9ba8ff",t:"OCR"},{x:.27,y:.70,c:"#f5cb75",t:"CONT"},{x:.73,y:.70,c:"#e5a4e8",t:"CP"},{x:.5,y:.18,c:"#83c9f3",t:"SAT"},{x:.5,y:.82,c:"#ffb2a5",t:"AUD"}];let frame=0,raf=0;
+function paint(){const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);const bg=ctx.createRadialGradient(w*.5,h*.48,10,w*.5,h*.48,w*.62);bg.addColorStop(0,"#162c47");bg.addColorStop(1,"#080f1c");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);ctx.strokeStyle="rgba(120,160,205,.08)";ctx.lineWidth=1;for(let x=0;x<w;x+=45){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}const cx=w*.5,cy=h*.49;
+nodes.forEach((n,i)=>{const x=w*n.x,y=h*n.y,phase=frame*.018+i*.9,pulse=1+Math.sin(phase)*.13;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.strokeStyle="rgba(125,166,210,.32)";ctx.lineWidth=2;ctx.stroke();const travel=(frame*.003+i*.13)%1,px=cx+(x-cx)*travel,py=cy+(y-cy)*travel;ctx.beginPath();ctx.arc(px,py,3.2,0,Math.PI*2);ctx.fillStyle=n.c;ctx.shadowColor=n.c;ctx.shadowBlur=13;ctx.fill();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,20*pulse,0,Math.PI*2);ctx.strokeStyle=n.c+"55";ctx.lineWidth=1.5;ctx.stroke();ctx.beginPath();ctx.arc(x,y,i===0?16:13,0,Math.PI*2);ctx.fillStyle=n.c;ctx.shadowColor=n.c;ctx.shadowBlur=23;ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#101a2b";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(n.t,x,y)});
+ctx.beginPath();ctx.arc(cx,cy,42+Math.sin(frame*.02)*3,0,Math.PI*2);ctx.strokeStyle="rgba(126,224,203,.3)";ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle="#eaf3ff";ctx.font="bold 16px system-ui";ctx.textAlign="center";ctx.fillText("REAS × NyA",cx,cy+62);frame++;if(!reduce)raf=requestAnimationFrame(paint)}
+paint();document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelAnimationFrame(raf);else if(!reduce)paint()});})();
 </script>
 </body></html>
