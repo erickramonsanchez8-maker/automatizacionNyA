@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
 
-const DATA = path.join(path.dirname(new URL(import.meta.url).pathname), "data");
+const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), "data");
 const FILE = path.join(DATA, "capabilities.json");
 const MAX_DAILY_CYCLES = 8;
 const MAX_PEERS = 4;
