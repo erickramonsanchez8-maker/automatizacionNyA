@@ -57,3 +57,33 @@ test("non-success responses do not expose remote response bodies", async () => {
   });
   await assert.rejects(client.listAgents(), error => error.status === 502 && !error.message.includes("sensitive"));
 });
+
+test("session listing uses the documented sessions endpoint", async () => {
+  let requested;
+  const client = createOctopClient({
+    baseUrl: "http://127.0.0.1:8088",
+    accessToken: "token",
+    fetchImpl: async url => {
+      requested = url;
+      return new Response(JSON.stringify([{ thread_id: "thread_1", title: "Planning" }]), { status: 200 });
+    }
+  });
+  const sessions = await client.listSessions("agent_1");
+  assert.equal(requested, "http://127.0.0.1:8088/api/agents/agent_1/chat/sessions");
+  assert.equal(sessions[0].thread_id, "thread_1");
+});
+
+test("history route validates both identifiers", async () => {
+  let requested;
+  const client = createOctopClient({
+    baseUrl: "http://127.0.0.1:8088",
+    accessToken: "token",
+    fetchImpl: async url => {
+      requested = url;
+      return new Response(JSON.stringify({ messages: [] }), { status: 200 });
+    }
+  });
+  await client.getHistory("agent_1", "thread_1");
+  assert.equal(requested, "http://127.0.0.1:8088/api/agents/agent_1/chat/sessions/thread_1/history");
+  await assert.rejects(client.getHistory("agent_1", "../admin"), /Identificador de conversación inválido/);
+});
