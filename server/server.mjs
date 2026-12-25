@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
+import { createAutonomy } from "./autonomy.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "data");
@@ -101,7 +102,7 @@ async function readBody(req) {
 }
 function jsonError(res, status, message) { send(res, status, { error: message }); }
 
-const server = http.createServer(async (req, res) => {
+const autonomy = createAutonomy({ getProviders: providers, callProvider, enabled: process.env.REAS_AUTONOMY_ENABLED === "true", intervalMinutes: Number(process.env.REAS_AUTONOMY_INTERVAL_MINUTES || 60) });\n\nconst server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin && ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) return jsonError(res, 403, "Origen no autorizado.");
   if (origin && ALLOWED_ORIGINS.includes(origin)) res.setHeader("access-control-allow-origin", origin);
@@ -122,6 +123,17 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/health") {
       const ps = providers();
       return send(res, 200, { ok: true, service: "REAS multimodelo", version: "0.1.0", configuredProviders: ps.map(p => ({ id: p.id, name: p.name, model: p.model })), council: process.env.REAS_COUNCIL !== "false", memoryItems: getMemory().length, localOnly: HOST === "127.0.0.1" || HOST === "localhost" });
+    }
+    if (req.method === "GET" && url.pathname === "/api/autonomy/status") return send(res, 200, autonomy.status());
+    if (req.method === "POST" && url.pathname === "/api/autonomy/run") {
+      const result = await autonomy.runCycle();
+      return send(res, 200, result);
+    }
+    if (req.method === "GET" && url.pathname === "/api/capabilities") {
+      const file = path.join(DATA_DIR, "capabilities.json");
+      let data = { profiles: {}, evaluations: [], cycles: [] };
+      try { data = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+      return send(res, 200, data);
     }
     if (req.method === "GET" && url.pathname === "/api/memory") return send(res, 200, { items: getMemory() });
     if (req.method === "POST" && url.pathname === "/api/memory") {
