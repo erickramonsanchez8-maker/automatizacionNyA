@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { createAutonomy } from "./autonomy.mjs";
+import { createOctopClient } from "./octop.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "data");
@@ -108,6 +109,7 @@ async function readBody(req) {
 function jsonError(res, status, message) { send(res, status, { error: message }); }
 
 const autonomy = createAutonomy({ getProviders: providers, callProvider, enabled: process.env.REAS_AUTONOMY_ENABLED === "true", intervalMinutes: Number(process.env.REAS_AUTONOMY_INTERVAL_MINUTES || 60) });
+const octop = createOctopClient();
 
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
@@ -127,6 +129,19 @@ const server = http.createServer(async (req, res) => {
   if (entry.count > 40) return jsonError(res, 429, "Límite temporal alcanzado.");
 
   try {
+    if (req.method === "GET" && url.pathname === "/api/octop/status") {
+      const connection = await octop.health();
+      return send(res, 200, { ...connection, authenticated: octop.authenticated });
+    }
+    if (req.method === "GET" && url.pathname === "/api/octop/agents") {
+      const agents = await octop.listAgents();
+      return send(res, 200, { count: agents.length, agents });
+    }
+    const octopAgentStatus = url.pathname.match(/^\/api\/octop\/agents\/([^/]+)\/status$/);
+    if (req.method === "GET" && octopAgentStatus) {
+      const agentId = decodeURIComponent(octopAgentStatus[1]);
+      return send(res, 200, await octop.getAgentStatus(agentId));
+    }
     if (req.method === "GET" && url.pathname === "/api/health") {
       const ps = providers();
       return send(res, 200, { ok: true, service: "REAS multimodelo", version: "0.1.0", configuredProviders: ps.map(p => ({ id: p.id, name: p.name, model: p.model })), council: process.env.REAS_COUNCIL !== "false", memoryItems: getMemory().length, localOnly: HOST === "127.0.0.1" || HOST === "localhost" });
@@ -208,7 +223,7 @@ const server = http.createServer(async (req, res) => {
     }
     return jsonError(res, 404, "Ruta no encontrada.");
   } catch (error) {
-    return jsonError(res, 500, error.name === "AbortError" ? "Un modelo tardó demasiado en responder." : String(error.message || error).slice(0, 500));
+    return jsonError(res, error.status || 500, error.name === "AbortError" ? "Un modelo tardó demasiado en responder." : String(error.message || error).slice(0, 500));
   }
 });
 
