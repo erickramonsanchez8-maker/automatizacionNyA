@@ -87,3 +87,26 @@ test("history route validates both identifiers", async () => {
   assert.equal(requested, "http://127.0.0.1:8088/api/agents/agent_1/chat/sessions/thread_1/history");
   await assert.rejects(client.getHistory("agent_1", "../admin"), /Identificador de conversación inválido/);
 });
+
+test("sliding token renewal is retained for subsequent requests", async () => {
+  const authorization = [];
+  let call = 0;
+  const client = createOctopClient({
+    baseUrl: "http://127.0.0.1:8088",
+    accessToken: "old-token",
+    fetchImpl: async (_url, options) => {
+      authorization.push(options.headers.authorization);
+      call++;
+      if (call === 1) return new Response("[]", { status: 200, headers: { "x-octop-access-token": "renewed-token" } });
+      return new Response(JSON.stringify({ state: "running" }), { status: 200 });
+    }
+  });
+  await client.listAgents();
+  await client.getAgentStatus("agent_1");
+  assert.deepEqual(authorization, ["Bearer old-token", "Bearer renewed-token"]);
+});
+
+test("remote Octop endpoints require HTTPS", () => {
+  assert.throws(() => createOctopClient({ baseUrl: "http://octop.example.com" }), /Usa HTTPS/);
+  assert.doesNotThrow(() => createOctopClient({ baseUrl: "http://localhost:8088" }));
+});
