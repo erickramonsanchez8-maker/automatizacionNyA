@@ -50,6 +50,8 @@ El token se obtiene autenticándose localmente en Octop. No se debe copiar a HTM
 - Las sesiones y el historial se consultan en modo lectura; no se archivan ni modifican.
 - La URL debe ser HTTP(S) y no puede incluir credenciales, query ni fragmento.
 - El token se añade exclusivamente en llamadas backend autenticadas.
+- El adaptador conserva la renovación deslizante que Octop devuelve en `X-Octop-Access-Token`.
+- HTTP solo se permite para loopback (`localhost`, `127.0.0.1`, `::1`); para otros hosts se exige HTTPS.
 - El endpoint de salud es público según la API documentada; la lista y estado de agentes requieren JWT.
 - Los errores remotos no incluyen cuerpos de respuesta, para evitar filtrar datos sensibles.
 - Se limita el tiempo de espera y se valida el identificador antes de formar la ruta.
