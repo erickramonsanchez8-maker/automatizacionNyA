@@ -150,6 +150,22 @@ const autonomy = createAutonomy({ getProviders: providers, callProvider, enabled
       const items = getMemory().filter(x => x.id !== id); saveMemory(items);
       return send(res, 200, { deleted: items.length >= 0 && items.length < getMemory().length + 1 });
     }
+    if (req.method === "GET" && url.pathname === "/api/models/catalog") {
+      const query = String(url.searchParams.get("q") || "").slice(0, 80);
+      const catalogUrl = new URL("https://openrouter.ai/api/v1/models");
+      catalogUrl.searchParams.set("limit", "24");
+      if (query) catalogUrl.searchParams.set("q", query);
+      const response = await fetchWithTimeout(catalogUrl, { headers: { "accept": "application/json" } });
+      if (!response.ok) return jsonError(res, 502, "No se pudo consultar el catálogo de modelos.");
+      const data = await response.json();
+      const models = (data.data || []).slice(0, 24).map(m => ({
+        id: m.id, name: m.name, contextLength: m.context_length,
+        inputModalities: m.architecture?.input_modalities || [],
+        outputModalities: m.architecture?.output_modalities || [],
+        pricing: m.pricing || {}, supportedParameters: m.supported_parameters || []
+      }));
+      return send(res, 200, { source: "OpenRouter model catalog", count: models.length, models });
+    }
     if (req.method === "POST" && url.pathname === "/api/chat") {
       const body = await readBody(req);
       const prompt = String(body.message || "").trim();
