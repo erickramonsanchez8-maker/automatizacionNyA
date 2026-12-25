@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), "data");
 const FILE = path.join(DATA, "capabilities.json");
 const MAX_DAILY_CYCLES = 8;
-const MAX_PEERS = 4;
+const MAX_PEERS = 6;
 
 function load() {
   try { return JSON.parse(fs.readFileSync(FILE, "utf8")); }
@@ -52,15 +52,19 @@ export function createAutonomy({ getProviders, callProvider, enabled = false, in
       }));
       const profiles = descriptions.filter(x => x.status === "fulfilled").map(x => x.value);
       const failures = descriptions.filter(x => x.status === "rejected").map(x => String(x.reason?.message || "provider error"));
-      const peerReviews = await Promise.allSettled(profiles.map(async target => {
-        const reviewer = current.find(p => p.id !== target.id);
-        if (!reviewer) return null;
+      const peerReviews = await Promise.allSettled(profiles.map(async (target, targetIndex) => {
+        // Rotación determinista: en ciclos sucesivos cada perfil recibe revisiones de distintos modelos.
+        const reviewerIndex = (targetIndex + 1 + todayCount) % current.length;
+        let reviewer = current[reviewerIndex];
+        if (reviewer.id === target.id) reviewer = current[(reviewerIndex + 1) % current.length];
+        if (!reviewer || reviewer.id === target.id) return null;
         const answer = await callProvider(reviewer, [{ role: "user", content:
           "Evalúa este perfil de otro modelo para el registro de capacidades REAS. No inventes pruebas. Señala capacidades plausibles, afirmaciones que requieren verificación, tareas complementarias y limitaciones. Devuelve JSON: {validated_skills:[string],unverified_claims:[string],complementary_tasks:[string],review_notes:string}.\nPERFIL: " + JSON.stringify(target.profile)
         }], "Eres revisor independiente de capacidades de modelos. Sé crítico y específico.");
         return { targetId: target.id, reviewerId: reviewer.id, review: parseJson(answer) };
       }));
       const reviews = peerReviews.filter(x => x.status === "fulfilled" && x.value).map(x => x.value);
+      const reviewFailures = peerReviews.filter(x => x.status === "rejected").map(x => String(x.reason?.message || "peer review error"));
       const now = new Date().toISOString();
       for (const item of profiles) {
         state.profiles[item.id] = {
@@ -71,14 +75,14 @@ export function createAutonomy({ getProviders, callProvider, enabled = false, in
       }
       state.evaluations = [...(state.evaluations || []), ...reviews.map(r => ({ ...r, at: now }))].slice(-200);
       cycle.finishedAt = now;
-      cycle.status = "completed";
+      cycle.status = profiles.length === current.length && reviews.length === profiles.length ? "completed" : "partial";
       cycle.successfulProfiles = profiles.length;
       cycle.peerReviews = reviews.length;
-      cycle.failures = failures;
+      cycle.failures = [...failures, ...reviewFailures];
       state.cycles = [...(state.cycles || []), cycle].slice(-100);
       save(state);
       lastResult = cycle;
-      return { cycle, profiles: profiles.map(x => ({ id: x.id, name: x.name, profile: x.profile })), reviews, failures };
+      return { cycle, profiles: profiles.map(x => ({ id: x.id, name: x.name, profile: x.profile })), reviews, failures: [...failures, ...reviewFailures] };
     } catch (error) {
       cycle.status = "failed"; cycle.error = String(error.message || error).slice(0, 500); cycle.finishedAt = new Date().toISOString();
       state.cycles = [...(state.cycles || []), cycle].slice(-100); save(state);
