@@ -68,6 +68,8 @@ Se añadió una primera integración backend de solo lectura:
 - Estado de conectividad: `GET /api/octop/status`.
 - Listado de agentes: `GET /api/octop/agents`.
 - Estado de agente: `GET /api/octop/agents/{id}/status`.
+- Sesiones e historial de chat en modo lectura.
+- Panel Runtime Octop en la interfaz web para consultar agentes, sesiones e historial.
 - El token Octop se conserva en `server/.env`; nunca se envía al navegador.
 - No crea agentes, no envía mensajes y no ejecuta herramientas.
 
