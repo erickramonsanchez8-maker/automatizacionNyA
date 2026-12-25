@@ -103,7 +103,9 @@ async function readBody(req) {
 }
 function jsonError(res, status, message) { send(res, status, { error: message }); }
 
-const autonomy = createAutonomy({ getProviders: providers, callProvider, enabled: process.env.REAS_AUTONOMY_ENABLED === "true", intervalMinutes: Number(process.env.REAS_AUTONOMY_INTERVAL_MINUTES || 60) });\n\nconst server = http.createServer(async (req, res) => {
+const autonomy = createAutonomy({ getProviders: providers, callProvider, enabled: process.env.REAS_AUTONOMY_ENABLED === "true", intervalMinutes: Number(process.env.REAS_AUTONOMY_INTERVAL_MINUTES || 60) });
+
+const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin && ALLOWED_ORIGINS.length && !ALLOWED_ORIGINS.includes(origin)) return jsonError(res, 403, "Origen no autorizado.");
   if (origin && ALLOWED_ORIGINS.includes(origin)) res.setHeader("access-control-allow-origin", origin);
