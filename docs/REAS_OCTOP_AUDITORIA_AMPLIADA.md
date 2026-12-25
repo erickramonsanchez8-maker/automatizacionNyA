@@ -131,3 +131,20 @@ Ejecución: https://github.com/erickramonsanchez8-maker/automatizacionNyA/action
 - No se ha fusionado a `main`.
 
 Conclusión: ya existe un puente de consulta funcional y probado con mocks/CI; aún no es una integración operativa completa con Octop.
+
+
+### Revalidación posterior: pruebas de integración
+
+Ejecución GitHub Actions #10: https://github.com/erickramonsanchez8-maker/automatizacionNyA/actions/runs/51860262553
+
+- 14 pruebas aprobadas; 0 fallidas.
+- Incluye servidor REAS real en proceso hijo y un servidor Octop simulado en loopback.
+- Verifica que REAS rechace solicitudes sin su propio token.
+- Verifica proxy de salud, agentes, estado, sesiones e historial.
+- Comprueba que el JWT de Octop solo viaje en llamadas backend.
+- Comprueba renovación deslizante mediante X-Octop-Access-Token.
+- Comprueba que se exija HTTPS para hosts no locales.
+- Valida sintaxis del JavaScript embebido y de los módulos Node.
+- Resultado final: success.
+
+Esta prueba valida el contrato y el proxy con un Octop simulado; no sustituye la prueba contra una instalación real de Octop.
