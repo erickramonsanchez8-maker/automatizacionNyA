@@ -9,6 +9,8 @@ function normalizeBaseUrl(value) {
   if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new Error("OCTOP_BASE_URL debe ser HTTP(S), sin credenciales, query ni fragmento.");
   }
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname.toLowerCase());
+  if (parsed.protocol === "http:" && !loopback) throw new Error("Usa HTTPS para conectar con Octop fuera de localhost.");
   return parsed.origin + parsed.pathname.replace(/\/+$/, "");
 }
 
@@ -19,7 +21,7 @@ export function createOctopClient({
   fetchImpl = globalThis.fetch
 } = {}) {
   const base = normalizeBaseUrl(baseUrl);
-  const token = String(accessToken || "").trim();
+  let token = String(accessToken || "").trim();
   const timeout = Math.min(30000, Math.max(1000, Number(timeoutMs) || DEFAULT_TIMEOUT_MS));
 
   async function request(path, { authenticated = true } = {}) {
@@ -32,6 +34,8 @@ export function createOctopClient({
       const headers = { accept: "application/json" };
       if (authenticated) headers.authorization = "Bearer " + token;
       const response = await fetchImpl(base + path, { method: "GET", headers, signal: controller.signal });
+      const renewedToken = response.headers.get("x-octop-access-token");
+      if (renewedToken) token = renewedToken;
       const raw = await response.text();
       if (!response.ok) {
         const err = new Error("Octop respondió HTTP " + response.status + ".");
