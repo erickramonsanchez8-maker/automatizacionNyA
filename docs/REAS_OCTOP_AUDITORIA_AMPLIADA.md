@@ -97,3 +97,37 @@ No se recomienda sustituir aún el motor REAS existente. Se recomienda una prueb
 - No se instaló nada ni se modificó el PC del usuario.
 
 Estos límites deben mantenerse explícitos; no declarar instalado o probado algo que sólo se leyó en documentación.
+
+
+## Actualización: integración inicial en REAS (25-12-2026)
+
+Se añadió una capa de integración HTTP de solo lectura en `server/octop.mjs`:
+- Health check público.
+- Listado de agentes y estado individual.
+- Listado de sesiones e historial de chat.
+- Token JWT exclusivamente del lado servidor.
+- Validación de URL, identificadores, timeout y respuestas de error sin exponer el cuerpo remoto.
+
+Se añadieron rutas proxy bajo `/api/octop/*` y un panel Runtime Octop en `reas-multimodelo.html` para consultar agentes, sesiones e historial. No se envían mensajes, no se crean ni eliminan agentes y no se ejecutan herramientas.
+
+### Verificación automatizada
+
+GitHub Actions, ejecución #5:
+- Entorno: Ubuntu, Node.js 20.20.2.
+- Pruebas: 9 aprobadas, 0 fallidas.
+- Sintaxis: `server.mjs`, `autonomy.mjs` y `octop.mjs` correctos.
+- JavaScript embebido de la interfaz: parseo correcto.
+- Resultado del job: `success`.
+
+Ejecución: https://github.com/erickramonsanchez8-maker/automatizacionNyA/actions/runs/51860116611
+
+### Pendiente de validar en entorno real
+
+- Octop no está instalado ni ejecutándose en el equipo del usuario.
+- No hay token JWT real configurado en `server/.env`.
+- No se ha probado la conexión REAS↔Octop contra un servidor real.
+- Chat WebSocket, reconexión, aprobación HITL y ejecución de herramientas no están implementados.
+- No se han probado instalador Windows, Docker ni canales de mensajería.
+- No se ha fusionado a `main`.
+
+Conclusión: ya existe un puente de consulta funcional y probado con mocks/CI; aún no es una integración operativa completa con Octop.
