@@ -89,7 +89,7 @@ function send(res, status, data) {
 function authorized(req) {
   if (!ACCESS_TOKEN) return true;
   const supplied = req.headers.authorization?.replace(/^Bearer\s+/i, "") || "";
-  return crypto.timingSafeEqual(Buffer.from(supplied.padEnd(ACCESS_TOKEN.length)), Buffer.from(ACCESS_TOKEN)) && supplied.length === ACCESS_TOKEN.length;
+  if (supplied.length !== ACCESS_TOKEN.length) return false;\n  return crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(ACCESS_TOKEN));
 }
 async function readBody(req) {
   let raw = "";
