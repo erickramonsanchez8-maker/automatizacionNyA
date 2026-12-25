@@ -24,7 +24,7 @@ export function createOctopClient({
 
   async function request(path, { authenticated = true } = {}) {
     if (!base) throw new Error("Octop no está configurado.");
-    if (authenticated && !token) throw new Error("Falta OCTOP_ACCESS_TOKEN en server/.env.");
+    if (authenticated && !token) { const err = new Error("Falta OCTOP_ACCESS_TOKEN en server/.env."); err.status = 503; throw err; }
     if (!path.startsWith("/api/") || path.includes("..")) throw new Error("Ruta Octop no permitida.");
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
