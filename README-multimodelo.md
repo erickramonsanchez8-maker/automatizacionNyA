@@ -46,7 +46,7 @@ REAS solo puede usar proveedores para los que se hayan configurado claves válid
 
 ## Consejo autónomo y auto-mejora responsable
 
-El consejo autónomo está desactivado por defecto. Para habilitar ciclos programados, establece `REAS_AUTONOMY_ENABLED=true` y configura `REAS_AUTONOMY_INTERVAL_MINUTES=60` (mínimo 60 minutos). El límite es de 8 ciclos por día. También puedes ejecutar un ciclo manual desde la interfaz; cada ciclo puede generar cargos de API. Los perfiles y revisiones se guardan en `server/data/capabilities.json`.
+El consejo autónomo está desactivado por defecto. Para habilitar ciclos programados, establece `REAS_AUTONOMY_ENABLED=true` y configura `REAS_AUTONOMY_INTERVAL_MINUTES=60` (mínimo 60 minutos). El límite es de 8 ciclos por día y hasta 6 modelos por ciclo. Las revisiones cruzadas rotan entre modelos en ciclos sucesivos. También puedes ejecutar un ciclo manual desde la interfaz; cada ciclo puede generar cargos de API. Los perfiles y revisiones se guardan en `server/data/capabilities.json`.
 
 Los modelos pueden conversar mediante autoevaluación y revisión cruzada, reconocer habilidades complementarias y registrar hipótesis de capacidad. No pueden conocer capacidades internas ocultas de otros modelos; sus afirmaciones se deben validar con pruebas. REAS no entrena pesos, no ejecuta código propuesto por modelos y no se modifica automáticamente.
 
