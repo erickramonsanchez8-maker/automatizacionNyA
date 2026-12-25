@@ -68,7 +68,7 @@ before(async () => {
 
 after(async () => {
   if (reasProcess && !reasProcess.killed) reasProcess.kill("SIGTERM");
-  if (mockOctop) await new Promise(resolve => mockOctop.close(resolve));
+  if (mockOctop) { mockOctop.closeAllConnections?.(); await new Promise(resolve => mockOctop.close(resolve)); }
 });
 
 async function reasGet(route, authorized = true) {
