@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createOctopClient } from "./octop.mjs";
+
+test("health is a public reachability check and does not send a bearer token", async () => {
+  let seen;
+  const client = createOctopClient({
+    baseUrl: "http://127.0.0.1:8088/",
+    accessToken: "secret-test-token",
+    fetchImpl: async (url, options) => {
+      seen = { url, headers: options.headers };
+      return new Response(JSON.stringify({ service: "Octop", version: "1.2.3" }), { status: 200 });
+    }
+  });
+  assert.deepEqual(await client.health(), { configured: true, reachable: true, service: "Octop", version: "1.2.3" });
+  assert.equal(seen.url, "http://127.0.0.1:8088/api/health");
+  assert.equal(seen.headers.authorization, undefined);
+});
+
+test("agent listing requires token and sends it only in the server-side request", async () => {
+  let seen;
+  const client = createOctopClient({
+    baseUrl: "http://127.0.0.1:8088",
+    accessToken: "private-token",
+    fetchImpl: async (url, options) => {
+      seen = { url, headers: options.headers };
+      return new Response(JSON.stringify([{ agent_id: "agent_1", name: "Research", state: "running", kind: "expert" }]), { status: 200 });
+    }
+  });
+  assert.deepEqual(await client.listAgents(), [{
+    id: "agent_1", name: "Research", state: "running", kind: "expert", unreadCount: 0, lastActive: null
+  }]);
+  assert.equal(seen.url, "http://127.0.0.1:8088/api/agents");
+  assert.equal(seen.headers.authorization, "Bearer private-token");
+});
+
+test("missing token fails closed", async () => {
+  const client = createOctopClient({ baseUrl: "http://127.0.0.1:8088", accessToken: "" });
+  await assert.rejects(client.listAgents(), error => error.status === 503);
+});
+
+test("agent status rejects path injection", async () => {
+  const client = createOctopClient({ baseUrl: "http://127.0.0.1:8088", accessToken: "token" });
+  await assert.rejects(client.getAgentStatus("../admin"), /Identificador de agente inválido/);
+});
+
+test("invalid base URLs are rejected", () => {
+  assert.throws(() => createOctopClient({ baseUrl: "file:///etc/passwd" }), /HTTP\(S\)/);
+  assert.throws(() => createOctopClient({ baseUrl: "https://user:pass@example.com" }), /HTTP\(S\)/);
+});
+
+test("non-success responses do not expose remote response bodies", async () => {
+  const client = createOctopClient({
+    baseUrl: "http://127.0.0.1:8088",
+    accessToken: "token",
+    fetchImpl: async () => new Response("sensitive internal response", { status: 401 })
+  });
+  await assert.rejects(client.listAgents(), error => error.status === 502 && !error.message.includes("sensitive"));
+});
