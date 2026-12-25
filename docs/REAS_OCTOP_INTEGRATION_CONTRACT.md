@@ -27,6 +27,8 @@ Fuente técnica: https://github.com/TencentCloud/Octop/blob/main/docs/api.md
 | `/api/octop/status` | GET | Estado de configuración y disponibilidad |
 | `/api/octop/agents` | GET | Lista normalizada de agentes |
 | `/api/octop/agents/{id}/status` | GET | Estado de un agente |
+| `/api/octop/agents/{id}/sessions` | GET | Sesiones del agente |
+| `/api/octop/agents/{id}/sessions/{thread}/history` | GET | Historial de la sesión |
 
 Todas las rutas REAS permanecen bajo la autenticación existente de REAS. El acceso a agentes requiere un token Octop válido.
 
@@ -45,6 +47,7 @@ El token se obtiene autenticándose localmente en Octop. No se debe copiar a HTM
 
 - El adaptador es de solo lectura: no crea, elimina, inicia ni modifica agentes.
 - No envía mensajes ni ejecuta herramientas.
+- Las sesiones y el historial se consultan en modo lectura; no se archivan ni modifican.
 - La URL debe ser HTTP(S) y no puede incluir credenciales, query ni fragmento.
 - El token se añade exclusivamente en llamadas backend autenticadas.
 - El endpoint de salud es público según la API documentada; la lista y estado de agentes requieren JWT.
