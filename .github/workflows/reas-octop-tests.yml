@@ -5,6 +5,7 @@ on:
     branches: [reas-evaluacion-octop]
     paths:
       - "server/**"
+      - "reas-multimodelo.html"
       - ".github/workflows/reas-octop-tests.yml"
   pull_request:
     branches: [reas-evaluacion-octop]
