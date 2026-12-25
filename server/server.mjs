@@ -142,6 +142,17 @@ const server = http.createServer(async (req, res) => {
       const agentId = decodeURIComponent(octopAgentStatus[1]);
       return send(res, 200, await octop.getAgentStatus(agentId));
     }
+    const octopSessions = url.pathname.match(/^\/api\/octop\/agents\/([^/]+)\/sessions$/);
+    if (req.method === "GET" && octopSessions) {
+      const agentId = decodeURIComponent(octopSessions[1]);
+      return send(res, 200, await octop.listSessions(agentId));
+    }
+    const octopHistory = url.pathname.match(/^\/api\/octop\/agents\/([^/]+)\/sessions\/([^/]+)\/history$/);
+    if (req.method === "GET" && octopHistory) {
+      const agentId = decodeURIComponent(octopHistory[1]);
+      const threadId = decodeURIComponent(octopHistory[2]);
+      return send(res, 200, await octop.getHistory(agentId, threadId));
+    }
     if (req.method === "GET" && url.pathname === "/api/health") {
       const ps = providers();
       return send(res, 200, { ok: true, service: "REAS multimodelo", version: "0.1.0", configuredProviders: ps.map(p => ({ id: p.id, name: p.name, model: p.model })), council: process.env.REAS_COUNCIL !== "false", memoryItems: getMemory().length, localOnly: HOST === "127.0.0.1" || HOST === "localhost" });
