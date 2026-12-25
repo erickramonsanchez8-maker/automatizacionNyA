@@ -61,3 +61,25 @@ La memoria no entrena ni modifica los modelos fundacionales. Guarda notas explí
 - No controla todavía Windows, WhatsApp, la TV Vios ni Xbox.
 - El consejo multimodelo aumenta latencia y consumo; limita modelos con REAS_MAX_MODELS.
 - La memoria actual es local a la computadora donde corre el servidor.
+
+## Integración opcional con Octop
+
+Se añadió una primera integración backend de solo lectura:
+- Estado de conectividad: `GET /api/octop/status`.
+- Listado de agentes: `GET /api/octop/agents`.
+- Estado de agente: `GET /api/octop/agents/{id}/status`.
+- El token Octop se conserva en `server/.env`; nunca se envía al navegador.
+- No crea agentes, no envía mensajes y no ejecuta herramientas.
+
+Configura `OCTOP_BASE_URL` y `OCTOP_ACCESS_TOKEN` en `server/.env`. Consulta el contrato y los límites en `docs/REAS_OCTOP_INTEGRATION_CONTRACT.md`.
+
+Pruebas locales:
+```powershell
+cd server
+npm test
+node --check server.mjs
+node --check autonomy.mjs
+node --check octop.mjs
+```
+
+La conversación con Octop por WebSocket y la instalación/validación en Windows siguen pendientes. No se debe considerar esta fase como una integración de chat terminada.
