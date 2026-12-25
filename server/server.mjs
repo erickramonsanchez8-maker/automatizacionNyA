@@ -42,7 +42,10 @@ function providers() {
   if (process.env.OPENAI_API_KEY) p.push({ id: "openai", name: "OpenAI", kind: "openai", key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL || "gpt-4.1-mini", base: (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "") });
   if (process.env.ANTHROPIC_API_KEY) p.push({ id: "anthropic", name: "Anthropic", kind: "anthropic", key: process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || "claude-3-7-sonnet-latest" });
   if (process.env.GEMINI_API_KEY) p.push({ id: "gemini", name: "Google Gemini", kind: "gemini", key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || "gemini-2.5-flash" });
-  if (process.env.OPENROUTER_API_KEY) p.push({ id: "openrouter", name: "OpenRouter", kind: "openai", key: process.env.OPENROUTER_API_KEY, model: process.env.OPENROUTER_MODEL || "openai/gpt-4.1-mini", base: "https://openrouter.ai/api/v1" });
+  if (process.env.OPENROUTER_API_KEY) {
+    const models = (process.env.OPENROUTER_MODELS || process.env.OPENROUTER_MODEL || "openai/gpt-4.1-mini").split(",").map(x => x.trim()).filter(Boolean);
+    for (const model of models) p.push({ id: "openrouter:" + model, name: "OpenRouter", kind: "openai", key: process.env.OPENROUTER_API_KEY, model, base: "https://openrouter.ai/api/v1" });
+  }
   if (process.env.OPENAI_COMPAT_API_KEY && process.env.OPENAI_COMPAT_BASE_URL && process.env.OPENAI_COMPAT_MODEL) p.push({ id: "compatible", name: process.env.OPENAI_COMPAT_NAME || "OpenAI-compatible", kind: "openai", key: process.env.OPENAI_COMPAT_API_KEY, model: process.env.OPENAI_COMPAT_MODEL, base: process.env.OPENAI_COMPAT_BASE_URL.replace(/\/$/, "") });
   return p.slice(0, MAX_MODELS);
 }
