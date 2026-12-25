@@ -1,6 +1,6 @@
 # Contrato de integración REAS ↔ Octop (fase 1)
 
-**Estado:** adaptador HTTP de solo lectura implementado; integración de conversación aún no implementada.
+**Estado:** adaptador HTTP de solo lectura implementado, con panel web de consulta; integración de conversación aún no implementada.
 
 ## Arquitectura
 
@@ -30,7 +30,7 @@ Fuente técnica: https://github.com/TencentCloud/Octop/blob/main/docs/api.md
 | `/api/octop/agents/{id}/sessions` | GET | Sesiones del agente |
 | `/api/octop/agents/{id}/sessions/{thread}/history` | GET | Historial de la sesión |
 
-Todas las rutas REAS permanecen bajo la autenticación existente de REAS. El acceso a agentes requiere un token Octop válido.
+Todas las rutas REAS permanecen bajo la autenticación existente de REAS. El acceso a agentes, sesiones e historial requiere un token Octop válido. El panel Runtime Octop de `reas-multimodelo.html` permite comprobar conexión, cargar agentes, abrir sesiones y consultar el historial; no modifica datos.
 
 ## Configuración local
 
@@ -57,7 +57,7 @@ El token se obtiene autenticándose localmente en Octop. No se debe copiar a HTM
 
 ## Siguiente fase técnica
 
-1. Ejecutar pruebas unitarias y revisar CI.
+1. Ejecutar pruebas unitarias y revisar CI, incluida la validación sintáctica del JavaScript del panel web.
 2. Validar en una instalación aislada de Octop en Windows.
 3. Añadir transporte WebSocket para chat, reconexión y cancelación, sin saltarse HITL (human-in-the-loop).
 4. Definir un esquema de permisos por herramienta y aprobación explícita antes de acciones.
