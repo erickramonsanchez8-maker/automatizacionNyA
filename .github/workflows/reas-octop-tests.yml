@@ -1,0 +1,31 @@
+name: REAS Octop adapter tests
+
+on:
+  push:
+    branches: [reas-evaluacion-octop]
+    paths:
+      - "server/**"
+      - ".github/workflows/reas-octop-tests.yml"
+  pull_request:
+    branches: [reas-evaluacion-octop]
+    paths:
+      - "server/**"
+      - ".github/workflows/reas-octop-tests.yml"
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run REAS server tests
+        working-directory: server
+        run: npm test
+      - name: Check server syntax
+        working-directory: server
+        run: |
+          node --check server.mjs
+          node --check autonomy.mjs
+          node --check octop.mjs
