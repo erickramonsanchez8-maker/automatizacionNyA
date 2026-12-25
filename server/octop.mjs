@@ -72,6 +72,17 @@ export function createOctopClient({
       const id = String(agentId || "");
       if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new Error("Identificador de agente inválido.");
       return request("/api/agents/" + encodeURIComponent(id) + "/status");
+    },
+    async listSessions(agentId) {
+      const id = String(agentId || "");
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new Error("Identificador de agente inválido.");
+      return request("/api/agents/" + encodeURIComponent(id) + "/chat/sessions");
+    },
+    async getHistory(agentId, threadId) {
+      const agent = String(agentId || ""), thread = String(threadId || "");
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(agent)) throw new Error("Identificador de agente inválido.");
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(thread)) throw new Error("Identificador de conversación inválido.");
+      return request("/api/agents/" + encodeURIComponent(agent) + "/chat/sessions/" + encodeURIComponent(thread) + "/history");
     }
   });
 }
