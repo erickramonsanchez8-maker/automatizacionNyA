@@ -40,7 +40,7 @@ Node.js 20 o superior. Las llamadas a proveedores generan costos según sus tari
 - Anthropic: ANTHROPIC_API_KEY + ANTHROPIC_MODEL.
 - Gemini: GEMINI_API_KEY + GEMINI_MODEL.
 - Proveedor compatible: OPENAI_COMPAT_API_KEY, OPENAI_COMPAT_BASE_URL y OPENAI_COMPAT_MODEL.
-- OpenRouter: OPENROUTER_API_KEY y OPENROUTER_MODEL. Una clave permite elegir entre modelos de distintos proveedores según catálogo y disponibilidad.
+- OpenRouter: OPENROUTER_API_KEY y OPENROUTER_MODELS (IDs separados por comas). Una sola clave permite conectar varios modelos de distintos proveedores; selecciona sus IDs desde el catálogo y verifica disponibilidad y precio.
 
 REAS solo puede usar proveedores para los que se hayan configurado claves válidas. "Todos los modelos posibles" no es una lista finita: hay modelos, versiones y condiciones de acceso que cambian. La arquitectura admite un proveedor compatible adicional sin exponer secretos.
 
