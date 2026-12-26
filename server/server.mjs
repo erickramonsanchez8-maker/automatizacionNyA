@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { createAutonomy } from "./autonomy.mjs";
 import { createOctopClient } from "./octop.mjs";
+import { createOffice } from "./office.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "data");
@@ -110,6 +111,7 @@ function jsonError(res, status, message) { send(res, status, { error: message })
 
 const autonomy = createAutonomy({ getProviders: providers, callProvider, enabled: process.env.REAS_AUTONOMY_ENABLED === "true", intervalMinutes: Number(process.env.REAS_AUTONOMY_INTERVAL_MINUTES || 60) });
 const octop = createOctopClient();
+const office = createOffice({ getProviders: providers, callProvider, maxAgents: MAX_MODELS });
 
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
@@ -129,6 +131,17 @@ const server = http.createServer(async (req, res) => {
   if (entry.count > 40) return jsonError(res, 429, "Límite temporal alcanzado.");
 
   try {
+    if (req.method === "GET" && url.pathname === "/api/office/status") {
+      return send(res, 200, office.status());
+    }
+    if (req.method === "POST" && url.pathname === "/api/office/consult") {
+      const body = await readBody(req);
+      const result = await office.consult(body.task, {
+        history: body.history,
+        includeDebate: body.debate !== false
+      });
+      return send(res, 200, result);
+    }
     if (req.method === "GET" && url.pathname === "/api/octop/status") {
       const connection = await octop.health();
       return send(res, 200, { ...connection, authenticated: octop.authenticated });
