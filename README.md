@@ -66,3 +66,9 @@ La rama `fase-1-reas-nya` incorpora el primer núcleo unificado:
 Esta fase registra trabajos y decisiones; **no ejecuta acciones en SAT ni CONTPAQi**. Los módulos contables existentes conservan por ahora sus propios registros en `localStorage`; la migración y conexión de esos módulos al núcleo común corresponde a la siguiente fase de integración. IndexedDB se limita al perfil/origen del navegador y debe respaldarse junto con los datos de cada módulo.
 
 Para probar la rama, abre `reas.html` desde un servidor local o desde GitHub Pages. No abras el archivo directamente con `file://`, porque el service worker y el almacenamiento PWA requieren un origen web.
+
+## NyA Tasks
+
+`tasks.html` integra el tablero de pendientes del equipo con búsqueda, filtros, responsables, prioridades, fechas límite, subtareas, comentarios e historial. GitHub Pages sirve la interfaz, pero no guarda tareas ni autentica por sí sola; requiere el servicio privado de la oficina descrito en [`server/README.md`](./server/README.md). La base y sus respaldos viven en el disco local del host central, nunca en el repositorio ni en una carpeta SMB. La interfaz rechaza guardar una tarea si detecta que otra computadora cambió esa versión.
+
+El código del módulo está incorporado; la conexión compartida queda pendiente de verificar el host, instalar el servicio y configurar HTTPS interno. No introduzcas datos reales de empleados hasta completar esa instalación.
