@@ -105,24 +105,49 @@ export function createOffice({ getProviders, callProvider, maxAgents = MAX_AGENT
         session.rounds.push({ name: "Consulta y revisión entre colegas", completed: reviews.length, total: initial.length });
       }
 
-      // Round 3: the coordinator model must reconcile rather than merely concatenate.
-      const chair = agents[0];
+      // Round 3: every agent reads the shared board and peer feedback, then revises its own work.
       const board = initial.map(item =>
-        item.agentName + " (" + item.role + "):\n" + item.answer
-      ).join("\n\n---\n\n");
+        item.agentName + " (" + item.role + "):\\n" + item.answer
+      ).join("\\n\\n---\\n\\n");
       const reviewBoard = reviews.map(item =>
-        item.reviewerName + " revisa a " + item.targetAgentId + ":\n" + item.answer
-      ).join("\n\n---\n\n");
+        item.reviewerName + " revisa a " + item.targetAgentId + ":\\n" + item.answer
+      ).join("\\n\\n---\\n\\n");
+      const revisions = await Promise.allSettled(initial.map(async item => {
+        const agent = agents.find(candidate => candidate.id === item.agentId);
+        const feedback = reviews.filter(review => review.targetAgentId === item.agentId);
+        const answer = await callProvider(agent, [{
+          role: "user",
+          content:
+            "La oficina ya compartió sus análisis y recibiste revisión de un colega. Revisa el tablero completo y responde a las críticas. Corrige tu postura si hay razones, conserva lo que siga siendo sólido y explica qué cambiaste o por qué mantienes tu conclusión.\\n\\nCONSULTA: " + prompt +
+            "\\n\\nTU APORTE ORIGINAL:\\n" + item.answer +
+            "\\n\\nTABLERO DE LA OFICINA:\\n" + board +
+            "\\n\\nREVISIONES RECIBIDAS:\\n" + (feedback.map(x => x.reviewerName + ":\\n" + x.answer).join("\\n\\n") || "No recibiste revisión.") +
+            "\\n\\nREVISIONES GENERALES:\\n" + reviewBoard
+        }], "Eres un agente de la oficina REAS. Aprende del contexto compartido durante esta consulta, reconsidera tus conclusiones y no finjas aceptar críticas incorrectas.");
+        return { agentId: item.agentId, agentName: item.agentName, role: item.role, originalAnswer: item.answer, revisedAnswer: answer };
+      }));
+      const revised = revisions.filter(x => x.status === "fulfilled").map(x => x.value);
+      revisions.forEach((x, index) => {
+        if (x.status === "rejected") errors.push({ phase: "revision", agentIndex: index, error: safeError(x.reason) });
+      });
+      session.rounds.push({ name: "Aprendizaje y revisión propia", completed: revised.length, total: initial.length });
+
+      // Round 4: the coordinator synthesizes the revised work.
+      const chair = agents[0];
+      const revisedBoard = revised.map(item =>
+        item.agentName + " (" + item.role + "):\\n" + item.revisedAnswer
+      ).join("\\n\\n---\\n\\n");
       const finalAnswer = await callProvider(chair, [{
         role: "user",
         content:
-          "Eres el director de la oficina REAS. Resuelve la consulta original usando el tablero y las revisiones entre colegas.\n\nCONSULTA:\n" + prompt +
-          "\n\nAPORTACIONES:\n" + board +
-          (reviewBoard ? "\n\nREVISIÓN CRUZADA:\n" + reviewBoard : "") +
-          "\n\nEntrega una respuesta integrada. Separa acuerdos, desacuerdos, incertidumbres y recomendación. No cuentes una afirmación como verificada solo porque varios agentes la repitan. Señala qué requeriría comprobación externa."
+          "Eres el director de la oficina REAS. Resuelve la consulta original usando las aportaciones revisadas después del intercambio entre colegas.\\n\\nCONSULTA:\\n" + prompt +
+          "\\n\\nAPORTACIONES REVISADAS:\\n" + revisedBoard +
+          "\\n\\nTABLERO ORIGINAL:\\n" + board +
+          (reviewBoard ? "\\n\\nREVISIÓN CRUZADA:\\n" + reviewBoard : "") +
+          "\\n\\nEntrega una respuesta integrada. Separa acuerdos, desacuerdos, incertidumbres y recomendación. No cuentes una afirmación como verificada solo porque varios agentes la repitan. Señala qué requeriría comprobación externa."
       }], "Eres el director de REAS. Sintetiza con criterio, resuelve contradicciones y no confundas consenso con evidencia.");
       session.rounds.push({ name: "Síntesis del director", completed: 1, total: 1 });
-      session.status = errors.length ? "partial" : "completed";
+            session.status = errors.length ? "partial" : "completed";
       session.finishedAt = new Date().toISOString();
       session.errorCount = errors.length;
       lastSession = {
