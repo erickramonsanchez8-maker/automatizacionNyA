@@ -24,9 +24,10 @@ test("office runs contributions, peer reviews and director synthesis", async () 
   assert.equal(result.status, "completed");
   assert.equal(result.contributions.length, 3);
   assert.equal(result.reviews.length, 3);
-  assert.equal(result.rounds.length, 3);
+  assert.equal(result.revisions.length, 3);
+  assert.equal(result.rounds.length, 4);
   assert.equal(result.finalAnswer, "Aporte de agent-0");
-  assert.equal(calls.length, 7);
+  assert.equal(calls.length, 10);
   assert.ok(calls.some(call => call.messages[0].content.includes("TABLERO COMPARTIDO")));
 });
 
@@ -35,6 +36,7 @@ test("single agent still produces a useful consultation without peer review", as
   const result = await office.consult("Explica un concepto");
   assert.equal(result.contributions.length, 1);
   assert.equal(result.reviews.length, 0);
+  assert.equal(result.revisions.length, 1);
   assert.equal(result.status, "completed");
 });
 
