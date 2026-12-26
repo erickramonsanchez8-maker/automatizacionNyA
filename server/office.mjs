@@ -147,13 +147,14 @@ export function createOffice({ getProviders, callProvider, maxAgents = MAX_AGENT
           "\\n\\nEntrega una respuesta integrada. Separa acuerdos, desacuerdos, incertidumbres y recomendación. No cuentes una afirmación como verificada solo porque varios agentes la repitan. Señala qué requeriría comprobación externa."
       }], "Eres el director de REAS. Sintetiza con criterio, resuelve contradicciones y no confundas consenso con evidencia.");
       session.rounds.push({ name: "Síntesis del director", completed: 1, total: 1 });
-            session.status = errors.length ? "partial" : "completed";
+      session.status = errors.length ? "partial" : "completed";
       session.finishedAt = new Date().toISOString();
       session.errorCount = errors.length;
       lastSession = {
         ...session,
         contributions: initial,
         reviews,
+        revisions: revised,
         finalAnswer,
         errors
       };
