@@ -12,8 +12,8 @@ REAS debe comportarse como una oficina de especialistas, no como un agregador qu
 2. **Aportaciones:** todos reciben la tarea y producen una propuesta desde su rol. Esta ronda puede ejecutarse en paralelo.
 3. **Tablero compartido:** las aportaciones exitosas se reúnen y se hacen visibles a los revisores.
 4. **Revisión entre colegas:** cada aporte recibe una revisión independiente de otro agente. Se buscan contradicciones, supuestos débiles, omisiones y verificaciones pendientes.
-5. **Dirección:** el primer proveedor configurado actúa como director y sintetiza aportaciones y críticas. Debe separar acuerdos, desacuerdos e incertidumbre.
-6. **Memoria responsable:** el resultado de la consulta no se convierte automáticamente en verdad ni en memoria permanente. Las conclusiones que deban recordarse necesitan una etapa de validación y aprobación explícita.
+5. **Aprendizaje dentro de la consulta:** cada agente recibe el tablero y las críticas que recibió, reconsidera su propio análisis y entrega una versión revisada. Así la información circula de vuelta a todos, no solo al director.\n6. **Dirección:** el primer proveedor configurado actúa como director y sintetiza aportaciones y críticas. Debe separar acuerdos, desacuerdos e incertidumbre.
+7. **Memoria responsable:** el resultado de la consulta no se convierte automáticamente en verdad ni en memoria permanente. Las conclusiones que deban recordarse necesitan una etapa de validación y aprobación explícita.
 
 ## Qué significa “aprender de los otros”
 
