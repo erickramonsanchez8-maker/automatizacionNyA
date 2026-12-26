@@ -55,15 +55,20 @@ test("rejects empty or oversized tasks", async () => {
 });
 
 test("prevents concurrent consultations", async () => {
-  let release;
+  let releaseFirst;
+  let callCount = 0;
   const agents = [{ id: "a", name: "A", model: "m" }];
   const office = createOffice({
     getProviders: () => agents,
-    callProvider: async () => new Promise(resolve => { release = () => resolve("ok"); })
+    callProvider: async () => {
+      callCount++;
+      if (callCount === 1) return new Promise(resolve => { releaseFirst = () => resolve("ok"); });
+      return "ok";
+    }
   });
   const first = office.consult("Primera");
   await new Promise(resolve => setImmediate(resolve));
   await assert.rejects(office.consult("Segunda"), /ya está atendiendo/);
-  release();
+  releaseFirst();
   await first;
 });
