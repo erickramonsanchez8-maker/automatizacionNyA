@@ -51,7 +51,7 @@ GitHub Actions publica los cambios de la rama \`main\` en GitHub Pages. El flujo
 El código de este repositorio se publica en GitHub Pages. No agregues aquí XML, PDF, tickets, constancias fiscales, estados de cuenta ni documentos reales de clientes. Utiliza archivos sintéticos para las pruebas. Los documentos de ejemplo que ya estén almacenados en el repositorio deben revisarse antes de compartir públicamente el enlace.
 
 
-## REAS × NyA · Fase 1
+## REAS Smart Home · primera entrega\n\n- `smart-home.html`: panel inicial del Smart Home Orchestrator, con dispositivos Steren y VIOS Android TV, planificador de acciones y simulación segura.\n- Esta entrega no ejecuta comandos físicos; los adaptadores se habilitarán tras identificar modelos, emparejar dispositivos y validar la red local.\n- La arquitectura prevista separa planificación, adaptadores por dispositivo, verificación y recuperación ante fallos.\n\n## REAS × NyA · Fase 1
 
 La rama `fase-1-reas-nya` incorpora el primer núcleo unificado:
 
